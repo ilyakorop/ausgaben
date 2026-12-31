@@ -80,11 +80,13 @@
   #load{height:3px;background:var(--accent);position:fixed;top:0;left:0;width:35%;z-index:10;animation:go 1s infinite ease-in-out alternate}
   @keyframes go{to{left:65%}}
   @media(prefers-reduced-motion:reduce){#load{animation:none;width:100%}}
+  .save{position:sticky;bottom:-24px;margin:0 -16px -24px;padding:10px 16px 14px;background:var(--bg);display:flex}
+  .wait{width:100%;background:var(--soft);color:var(--accent);border-radius:13px;padding:11px 14px;margin:4px 0;font-weight:600;font-size:14px}
   .empty{text-align:center;color:var(--mute);padding:36px 20px}
 </style>
 </head>
 <body>
-<div id="load"></div>
+<div id="load" hidden></div>
 <div id="app">
   <header>
     <button id="prev" aria-label="Предыдущий месяц">‹</button>
@@ -93,10 +95,10 @@
   </header>
   <main id="view"></main>
   <nav>
+    <button class="add" data-tab="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
     <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></svg>Обзор</button>
     <button data-tab="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Траты</button>
     <button data-tab="plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Платежи<i id="dot" hidden></i></button>
-    <button class="add" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
   </nav>
 </div>
 <div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true">
@@ -129,7 +131,7 @@
       if (!conn) { document.getElementById('setup').hidden = false; document.getElementById('load').hidden = true; return; }
       let r;
       try {
-        const res = await fetch('https://script.google.com/macros/s/' + conn.id + '/exec', {method: 'POST', credentials: 'omit', body: JSON.stringify({key: conn.key, action, data, month})});
+        const res = await fetch('https://script.google.com/macros/s/' + conn.id + '/exec', {method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({key: conn.key, action, data, month})});
         r = await res.json();
       } catch (e) { return bad({message: 'Нет связи, попробуйте ещё раз'}); }
       r.error ? bad({message: r.error}) : ok(r);
@@ -157,7 +159,14 @@
   const shift = (m, d) => { const t = new Date(+m.slice(0, 4), m.slice(5, 7) - 1 + d, 15); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
   const dayTitle = d => d === data.today ? 'Сегодня' : new Date(d + 'T12:00').toLocaleDateString('ru-RU', {weekday:'short', day:'numeric', month:'long'});
   const words = v => ' ' + v.toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim() + ' ';
-  let data, tab = 'home', filter = '', query = '', busy = false;
+  const today = () => { const t = new Date(); return new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('ausgaben-' + k)) || d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('ausgaben-' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  // meta (категории, иконки, правила) хранится на устройстве, поэтому форма ввода открывается сразу
+  let meta = store.get('meta', {categories: [], icons: {}, rules: []}), outbox = store.get('outbox', []);
+  let data, tab = 'add', filter = '', query = '', busy = false, seq = 0, sending = false, loadError = '';
 
   // el('div.card', {onclick}, дети...)
   function el(sel, props, ...kids) {
@@ -167,20 +176,48 @@
     x.append(...kids.flat().filter(k => k != null && k !== false));
     return x;
   }
-  const icon = c => el('span.ic', {}, (data.icons || {})[c] || ICONS[c] || '🏷️');
+  const icon = c => el('span.ic', {}, meta.icons[c] || ICONS[c] || '🏷️');
   const mid = (a, b) => el('span.mid', {}, el('b', {}, a), b && el('span', {}, b));
   const field = (props) => el('input.field', props);
 
   let toastTimer;
   function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2600); }
 
+  function call(action, o, month) {
+    return new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(bad).api(KEY, action, o || {}, month || ''));
+  }
+  function setData(d) {
+    data = d; loadError = '';
+    meta = {categories: d.categories, icons: d.icons || {}, rules: d.rules || []};
+    store.set('meta', meta);
+  }
+  const errText = e => (e && e.message) || 'Нет связи, попробуйте ещё раз';
+
+  // Действие, результата которого ждём
   function api(action, o, done, month) {
     if (busy) return;
-    busy = true; $('load').hidden = false;
-    google.script.run
-      .withSuccessHandler(d => { busy = false; $('load').hidden = true; data = d; if (done) done(); render(); })
-      .withFailureHandler(e => { busy = false; $('load').hidden = true; toast(e.message || 'Нет связи, попробуйте ещё раз'); })
-      .api(KEY, action, o || {}, month || (data && data.month) || '');
+    busy = true; seq++; $('load').hidden = false;
+    call(action, o, month || (data && data.month)).then(d => { setData(d); if (done) done(); render(); }, e => toast(errText(e)))
+      .finally(() => { busy = false; $('load').hidden = true; });
+  }
+  // Тихая загрузка в фоне: не мешает вводу
+  function refresh() {
+    const n = ++seq;
+    call('list', {}, data && data.month).then(d => { if (n === seq) { setData(d); render(); } }, e => { if (n === seq) { loadError = errText(e); render(); } });
+  }
+  // Очередь трат: отправляется в фоне, повторная отправка не создаёт дублей (сервер сверяет id)
+  async function flush() {
+    if (sending || !outbox.length) return;
+    sending = true;
+    let sent = 0;
+    for (const o of [...outbox]) {
+      try { await call('add', o, data && data.month); outbox = outbox.filter(x => x.id !== o.id); store.set('outbox', outbox); sent++; }
+      catch (e) { o.error = errText(e); }
+    }
+    sending = false;
+    if (sent) refresh();
+    if (outbox.some(o => !o.error)) return flush();
+    render();
   }
 
   function rowItem(r) {
@@ -199,6 +236,34 @@
     }));
   }
 
+  // Экран ввода создаётся один раз, чтобы фоновые обновления не сбивали набор
+  const entry = (() => {
+    const amount = amountInput(), cat = picker(), wait = el('button.wait', {onclick: () => { outbox.forEach(o => delete o.error); flush(); render(); }});
+    const merchant = field({placeholder: 'Магазин', oninput: () => suggest(merchant, cat)});
+    const comment = field({placeholder: 'Комментарий'}), date = field({type: 'date', value: today(), ariaLabel: 'Дата'});
+    let shownDay = today();
+    const save = () => {
+      const o = {amount: amount.value.trim(), category: cat.value, merchant: merchant.value.trim(), comment: comment.value.trim(), date: date.value || today()};
+      if (!/[1-9]/.test(o.amount)) { toast('Введите сумму'); return amount.focus(); }
+      if (!o.category) return toast('Выберите категорию');
+      o.id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'l' + Date.now() + Math.random().toString(36).slice(2);
+      outbox.push(o); store.set('outbox', outbox);
+      amount.value = merchant.value = comment.value = ''; date.value = today(); cat.touched = false; cat.set('');
+      $('view').scrollTop = 0;
+      toast('Записано: ' + o.category + ', ' + o.amount + ' €');
+      flush(); render();
+    };
+    return {
+      nodes: [wait, amount, cat.box, merchant, comment, date, el('div.save', {}, el('button.btn.main', {onclick: save}, 'Сохранить'))],
+      update() {
+        const failed = outbox.filter(o => o.error).length;
+        wait.hidden = !failed; wait.textContent = 'Не отправлено: ' + failed + '. Нажмите, чтобы повторить';
+        if (shownDay !== today()) { if (date.value === shownDay) date.value = today(); shownDay = today(); }
+        cat.set(cat.value);
+      }
+    };
+  })();
+
   const views = {
     home() {
       const sums = {}, total = data.rows.reduce((s, r) => s + r.amount, 0);
@@ -216,7 +281,7 @@
           m.append(el('div.bar', {}, fill));
           return el('button.item', {onclick: () => { filter = c; query = ''; go('list'); }}, icon(c), m,
             el('span.sum', {}, eur(v), el('small', {}, Math.round(v / total * 100) + ' %')));
-        })) : el('div.card.empty', {}, 'В этом месяце трат нет. Нажмите «Добавить» внизу.')
+        })) : el('div.card.empty', {}, 'В этом месяце трат нет. Запишите первую на вкладке «Добавить».')
       ];
     },
     list() {
@@ -248,12 +313,18 @@
   };
 
   function render() {
-    if (!data) return;
+    document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    document.querySelector('header').hidden = !data || tab === 'add' || tab === 'plan';
+    const n = data ? data.plan.filter(p => p.date <= data.today).length : 0;
+    $('dot').hidden = !n; $('dot').textContent = n;
+    if (tab === 'add') {
+      entry.update();
+      if (entry.nodes[1].parentNode !== $('view')) $('view').replaceChildren(...entry.nodes);
+      return;
+    }
+    if (!data) return $('view').replaceChildren(el('div.empty', {}, loadError || 'Загружаю траты…'), ...(loadError ? [el('div.acts', {}, el('button.btn', {onclick: () => { loadError = ''; render(); refresh(); }}, 'Повторить'))] : []));
     $('monthName').firstElementChild.textContent = monthTitle(data.month);
     $('month').value = data.month;
-    document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    const n = data.plan.filter(p => p.date <= data.today).length;
-    $('dot').hidden = !n; $('dot').textContent = n;
     $('view').replaceChildren(...views[tab]().flat(2).filter(Boolean));
   }
   function go(t) { tab = t; render(); $('view').scrollTop = 0; }
@@ -270,9 +341,9 @@
     const box = el('div.grid');
     const p = {box, value: current || '', touched: !!current, set(c) { p.value = c; draw(); }};
     const draw = () => {
-      const names = data.categories.includes(p.value) || !p.value ? data.categories : [p.value, ...data.categories];
+      const names = meta.categories.includes(p.value) || !p.value ? meta.categories : [p.value, ...meta.categories];
       box.replaceChildren(...names.map(c => el(c === p.value ? 'button.on' : 'button', {title: c, onclick: () => { p.touched = true; p.set(c); }},
-        el('span', {}, (data.icons || {})[c] || ICONS[c] || '🏷️'), el('em', {}, c))),
+        el('span', {}, meta.icons[c] || ICONS[c] || '🏷️'), el('em', {}, c))),
         el('button', {onclick: () => newCategory(p)}, el('span', {}, '＋'), el('em', {}, 'Новая')));
     };
     draw();
@@ -286,8 +357,9 @@
     const custom = field({placeholder: 'Или свой эмодзи', maxLength: 8, oninput: () => { if (custom.value.trim()) { ic = custom.value.trim(); draw(); } }});
     const draw = () => grid.replaceChildren(...PICK.map(i => el(i === ic ? 'button.on' : 'button', {onclick: () => { ic = i; draw(); }}, el('span', {}, i))));
     draw();
+    const inline = $('shade').hidden;
     const oldBody = [...$('sheetBody').childNodes], oldFoot = [...$('sheetFoot').childNodes], oldTitle = $('sheetHead').firstElementChild.textContent;
-    const back = () => sheet(oldTitle, oldBody, oldFoot);
+    const back = () => inline ? close() : sheet(oldTitle, oldBody, oldFoot);
     sheet('Новая категория', [name, grid, custom], [
       el('button.btn', {onclick: back}, 'Назад'),
       el('button.btn.main', {onclick: () => {
@@ -300,24 +372,24 @@
 
   function amountInput(v) { return el('input.amount', {inputMode: 'decimal', placeholder: '0,00 €', value: v ? num(v) : '', ariaLabel: 'Сумма', autocomplete: 'off'}); }
 
+  function suggest(input, cat) {
+    const hit = meta.rules.find(x => words(input.value).includes(x[0]));
+    if (hit && !cat.touched) cat.set(hit[1]);
+  }
+
   function editSheet(r) {
-    const amount = amountInput(r && r.amount), cat = picker(r && r.category);
-    const merchant = field({placeholder: 'Например, dm', value: r ? r.merchant : '', oninput: () => {
-      const hit = (data.rules || []).find(x => words(merchant.value).includes(x[0]));
-      if (hit && !cat.touched) cat.set(hit[1]);
-    }});
-    const comment = field({placeholder: 'Необязательно', value: r ? r.comment : ''});
-    const date = field({type: 'date', value: r ? r.date : data.today});
+    const amount = amountInput(r.amount), cat = picker(r.category);
+    const merchant = field({placeholder: 'Например, dm', value: r.merchant});
+    const comment = field({placeholder: 'Необязательно', value: r.comment});
+    const date = field({type: 'date', value: r.date});
     const save = () => {
       if (!amount.value.trim()) { toast('Введите сумму'); return amount.focus(); }
-      if (!cat.value) return toast('Выберите категорию');
-      api(r ? 'update' : 'add', {id: r && r.id, amount: amount.value, category: cat.value, merchant: merchant.value, comment: comment.value, date: date.value},
+      api('update', {id: r.id, amount: amount.value, category: cat.value, merchant: merchant.value, comment: comment.value, date: date.value},
         () => { close(); toast('Сохранено'); }, (date.value || data.today).slice(0, 7));
     };
-    sheet(r ? 'Изменить трату' : 'Новая трата',
+    sheet('Изменить трату',
       [amount, cat.box, el('label', {}, 'Магазин'), merchant, el('label', {}, 'Комментарий'), comment, el('label', {}, 'Дата'), date],
-      [r && removeBtn(() => api('delete', {id: r.id}, () => { close(); toast('Удалено'); })), el('button.btn.main', {onclick: save}, 'Сохранить')].filter(Boolean));
-    if (!r) amount.focus();
+      [removeBtn(() => api('delete', {id: r.id}, () => { close(); toast('Удалено'); })), el('button.btn.main', {onclick: save}, 'Сохранить')]);
   }
 
   function removeBtn(fn) {
@@ -330,7 +402,7 @@
       [removeBtn(() => api('deletePlan', {id: p.id}, () => { close(); toast('Удалено'); })),
        el('button.btn.main', {onclick: () => api('confirm', {id: p.id, date: p.date, amount: num(p.amount)}, () => { close(); toast('Платёж записан'); })}, 'Записать сейчас')]);
     const amount = amountInput(), cat = picker(), name = field({placeholder: 'Например, Miete'});
-    const date = field({type: 'date', value: data.today}), every = field({type: 'number', min: 1, value: 1, inputMode: 'numeric'});
+    const date = field({type: 'date', value: today()}), every = field({type: 'number', min: 1, value: 1, inputMode: 'numeric'});
     sheet('Новый платёж', [amount, el('label', {}, 'Название'), name, cat.box, el('label', {}, 'Первая дата'), date, el('label', {}, 'Повторять раз в X месяцев'), every],
       [el('button.btn.main', {onclick: () => {
         if (!amount.value || !name.value.trim() || !cat.value || !date.value) return toast('Заполните сумму, название, категорию и дату');
@@ -339,13 +411,16 @@
   }
 
   document.querySelectorAll('nav [data-tab]').forEach(b => b.onclick = () => { filter = ''; query = ''; go(b.dataset.tab); });
-  $('add').onclick = () => data && editSheet();
   $('sheetHead').lastElementChild.onclick = close;
   $('shade').onclick = e => { if (e.target === $('shade')) close(); };
   $('prev').onclick = () => data && api('list', {}, null, shift(data.month, -1));
   $('next').onclick = () => data && api('list', {}, null, shift(data.month, 1));
   $('month').onchange = () => $('month').value && api('list', {}, null, $('month').value);
-  api('list');
+  addEventListener('online', () => { outbox.forEach(o => delete o.error); flush(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) { outbox.forEach(o => delete o.error); outbox.length ? flush() : refresh(); render(); } });
+  outbox.forEach(o => delete o.error);
+  render();
+  outbox.length ? flush() : refresh();
 </script>
 </body>
 </html>
