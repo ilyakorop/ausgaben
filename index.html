@@ -80,6 +80,8 @@
   .chip+.chip{margin-left:8px}
   .months.few{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.months.many{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.months.many button{flex:0 0 38px}
   .months.few button,.months.many button{height:124px;font-size:12px}.months small{font:700 12px/1.3 var(--num);margin-bottom:3px}.months.few i,.months.many i{margin-bottom:4px}.months .yr{font-size:11px}
+  .earn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:10px;padding:0 12px;border-radius:12px;background:var(--soft);text-align:left;font-size:15px}.earn span{flex:1}.earn svg{color:var(--accent)}
+  .total.minus,.sum.minus{color:var(--bad)}.sum.plus{color:var(--ok)}.mid span.now{color:var(--due)}
   .strip{touch-action:pan-x;display:flex;overflow-x:auto;margin:0 -16px 12px;padding:0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.strip::-webkit-scrollbar{display:none}
   .strip button{flex:0 0 48px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px}
   .strip small{font-size:12px;color:var(--mute)}.strip b{font:700 22px/1 var(--num)}.strip i{width:6px;height:6px;border-radius:50%}
@@ -311,7 +313,7 @@
     node.addEventListener('click', e => { if (hit) { e.stopPropagation(); e.preventDefault(); hit = false; } }, true);
     return node;
   }
-  function goMonth(n) { month = shift(month, n); day = listDay = ''; render(true); }
+  function goMonth(n) { month = shift(month, tab === 'home' && homeTab === 'save' ? n * 12 : n); day = listDay = ''; render(true); }
   function removeRow(r) {
     const old = data.all.find(x => x[5] === r.id);
     mutate('delete', {id: r.id}, () => { data.all = data.all.filter(x => x[5] !== r.id); }, 'Удалено: ' + (r.merchant || r.category) + ', ' + eur(r.amount), () =>
@@ -350,7 +352,7 @@
     call('list', {}, 'all').then(d => {
       if (n !== seq || pending) return;
       loadError = '';
-      data = {all: d.all, plan: d.plan, mail: d.mail || []};
+      data = {all: d.all, plan: d.plan, mail: d.mail || [], income: d.income || []};
       meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}, sorted: !!d.sorted};
       save(); render();
     }, e => { if (n === seq) { loadError = errText(e); render(); } });
@@ -631,6 +633,56 @@
     return out;
   }
 
+  // ---------- Доходы и накопления ----------
+  let homeTab = 'spend';
+  const incomes = m => (data.income || []).filter(x => !m || x.month === m);
+  const signed = v => (v < 0 ? '−' : '+') + round(Math.abs(v));
+  function putIncome(o, text) {
+    mutate('setIncome', {...o, amount: String(o.amount)}, () => { data.income = [...incomes().filter(x => x.id !== o.id), {...o, amount: parseAmount(o.amount)}]; }, text);
+  }
+  function dropIncome(x) {
+    mutate('deleteIncome', {id: x.id}, () => { data.income = incomes().filter(y => y.id !== x.id); }, 'Доход удалён', () => putIncome(x, 'Доход возвращён'));
+  }
+  function incomeForm(m, x) {
+    const amount = amountInput(x && x.amount), name = field({placeholder: 'Например, зарплата', value: x ? x.name : '', maxLength: 60}), when = field({type: 'month', value: m});
+    sheet(x ? 'Изменить доход' : 'Новый доход', [amount, el('label', {}, 'Откуда'), name, el('label', {}, 'Месяц'), when], [
+      x && removeBtn(() => { close(); dropIncome(x); }),
+      el('button.btn.main', {onclick: () => {
+        if (!(parseAmount(amount.value) > 0)) { toast('Введите сумму'); return amount.focus(); }
+        const w = /^\d{4}-\d\d$/.test(when.value) ? when.value : m;
+        close(); putIncome({id: x ? x.id : uid(), month: w, amount: parseAmount(amount.value), name: name.value.trim()}, x ? 'Сохранено' : 'Доход за ' + MONTHS[w.slice(5) - 1].toLowerCase() + ' записан');
+      }}, 'Сохранить')].filter(Boolean));
+    if (!x) amount.focus();
+  }
+  // Доходы одного месяца; пустой месяц сразу открывает форму, если копировать нечего
+  function incomeSheet(m) {
+    const list = incomes(m), last = incomes().map(x => x.month).filter(x => x < m).sort().pop(), prev = last ? incomes(last) : [], got = total(list), out = total(monthRows(m));
+    if (!list.length && !prev.length) return incomeForm(m);
+    sheet('Доход, ' + monthTitle(m).toLowerCase(), [
+      list.length > 0 && el('div.card', {}, list.map(x => el('button.item', {onclick: () => incomeForm(m, x)}, el('span.ic', {}, svg('wallet')), mid(x.name || 'Доход'), el('span.sum', {}, eur(x.amount))))),
+      list.length > 0 && el('p.mute', {}, 'Доход ' + eur(got) + ', расходы ' + eur(out) + '. ' + (got >= out ? 'Отложено ' : 'Потрачено больше на ') + eur(Math.abs(got - out)) + '.'),
+      !list.length && el('button.btn', {style: 'width:100%;margin:8px 0', onclick: () => { close(); prev.forEach(x => putIncome({id: uid(), month: m, amount: x.amount, name: x.name}, 'Доход за ' + MONTHS[m.slice(5) - 1].toLowerCase() + ' записан')); }}, svg('repeat'), 'Как за ' + MONTHS[last.slice(5) - 1].toLowerCase() + ': ' + eur(total(prev)))
+    ].filter(Boolean), [el('button.btn.main', {onclick: () => incomeForm(m)}, svg('plus'), 'Добавить доход')]);
+  }
+  function saveView() {
+    const y = month.slice(0, 4), now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()).slice(0, 7), spend = {}, got = {};
+    data.all.length && allRows().forEach(r => { const m = r.date.slice(0, 7); spend[m] = (spend[m] || 0) + r.amount; });
+    incomes().forEach(x => got[x.month] = (got[x.month] || 0) + x.amount);
+    const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(m => got[m] || (m >= first && m <= now)), known = ms.filter(m => got[m]);
+    const inc = known.reduce((s, m) => s + got[m], 0), exp = known.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp;
+    return [el('div.mute', {style: 'margin-top:4px'}, saved < 0 ? 'Потрачено больше дохода с начала ' + y + ' года' : 'Отложено с начала ' + y + ' года'), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
+      el('div.mute', {}, known.length ? 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '') : 'Внесите доход за месяц, расходы вычтутся сами'),
+      known.length > 1 && el('div.mute', {}, 'в среднем ' + signed(saved / known.length) + ' в месяц'),
+      el('div.acts', {}, el('button.btn.main', {onclick: () => incomeForm(y === now.slice(0, 4) ? now : ms[ms.length - 1] || y + '-01')}, svg('plus'), 'Внести доход')),
+      ms.length > 0 && [el('h2', {}, 'По месяцам'), el('div.card', {}, [...ms].reverse().map(m => {
+        const v = (got[m] || 0) - (spend[m] || 0), s = spend[m] || 0;
+        const text = mid(MONTHS[m.slice(5) - 1] + (m === now ? ', пока' : ''), el('span', {className: got[m] ? '' : 'now'}, got[m] ? 'доход ' + round(got[m]) + ', расходы ' + round(s) : 'доход не внесён, расходы ' + round(s)));
+        if (got[m]) { const f = el('i'), b = el('div.bar', {}, f); f.style.width = Math.min(100, s / got[m] * 100) + '%'; b.style.setProperty('--c', v < 0 ? 'var(--bad)' : 'var(--mute)'); text.append(b); }
+        return el('button.item', {onclick: () => incomeSheet(m)}, text, el('span.sum', {className: 'sum' + (got[m] ? v < 0 ? ' minus' : ' plus' : '')}, got[m] ? signed(v) : 'внести'), svg('chevron-right'));
+      }))],
+      known.length > 0 && known.length < ms.length && el('p.mute', {}, 'Месяцы без дохода в сумму не входят.')];
+  }
+
   // ---------- Фильтр трат: период, группа, категория ----------
   let fGroup = '', period = null, fMonth = '';
   const lastMonths = n => ({key: String(n), text: plural(n, 'месяц', 'месяца', 'месяцев'), from: shift(today().slice(0, 7), 1 - n) + '-01', to: today()});
@@ -682,6 +734,9 @@
 
   const views = {
     home() {
+      const seg = el('div.seg', {}, [['spend', 'Расходы'], ['save', 'Накопления']].map(([v, t]) => el(v === homeTab ? 'button.on' : 'button', {onclick: () => { homeTab = v; render(); $('view').scrollTop = 0; }}, t)));
+      if (homeTab === 'save') return [seg, saveView()];
+      const got = total(incomes(month));
       const rows = monthRows(month), sum = total(rows), groups = {}, before = {};
       rows.forEach(r => { const g = groups[groupOf(r.category)] = groups[groupOf(r.category)] || {sum: 0, cats: {}}; g.sum += r.amount; g.cats[r.category] = (g.cats[r.category] || 0) + r.amount; });
       [1, 2, 3].forEach(n => monthRows(shift(month, -n)).forEach(r => { const g = groupOf(r.category); before[g] = (before[g] || 0) + r.amount / 3; }));
@@ -689,7 +744,8 @@
       const end = shift(month, 2) <= today().slice(0, 7) ? shift(month, 2) : month > today().slice(0, 7) ? month : today().slice(0, 7);
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
-        el('p.total', {}, eur(sum)), el('div.mute', {}, plural(rows.length, 'трата', 'траты', 'трат') + ' за месяц'),
+        seg, el('p.total', {}, eur(sum)), el('div.mute', {}, plural(rows.length, 'трата', 'траты', 'трат') + ' за месяц'),
+        el('button.earn', {onclick: () => incomeSheet(month)}, svg('wallet'), got ? el('span', {}, 'Доход ' + round(got) + ', ' + (got >= sum ? 'отложено ' : 'перерасход ') + round(Math.abs(got - sum))) : el('span', {}, 'Внести доход за ' + MONTHS[month.slice(5) - 1].toLowerCase()), svg('chevron-right')),
         el('div.months', {}, six.map(([m, v]) => { const i = el('i'); i.style.height = v / top * 70 + 'px'; return el(m === month ? 'button.on' : 'button', {ariaLabel: monthTitle(m) + ': ' + round(v), onclick: () => { month = m; render(); }}, i, MONTHS[m.slice(5) - 1].slice(0, 3)); })),
         due.length > 0 && el('button.notice', {onclick: () => { month = today().slice(0, 7); planAll = false; day = ''; go('plan'); }}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
@@ -802,8 +858,9 @@
     if (force !== true && same && document.activeElement.closest('#view .lim2 label, #view .search')) { stale = true; return; }
     stale = false;
     if (!data) return $('view').replaceChildren(el('div.empty', {}, loadError || 'Загружаю траты…'), ...(loadError ? [el('div.acts', {}, el('button.btn', {onclick: () => { loadError = ''; render(); refresh(); }}, 'Повторить'))] : []));
-    $('monthName').firstElementChild.textContent = monthTitle(month);
-    $('month').value = month;
+    const yearly = tab === 'home' && homeTab === 'save';
+    $('monthName').firstElementChild.textContent = yearly ? month.slice(0, 4) : monthTitle(month);
+    $('month').value = month; $('month').hidden = yearly;
     $('view').replaceChildren(...views[tab]().flat(3).filter(Boolean));
   }
   function go(t, f) { tab = t; listDay = fGroup = fMonth = ''; period = null; stripAt = {}; filter = f || ''; render(); $('view').scrollTop = 0; }
