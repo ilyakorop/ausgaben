@@ -117,6 +117,9 @@
   .grid em{font-style:normal;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .grid button.on{background:var(--raise);color:var(--accent);font-weight:650}
   
+  .grid button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .grid .hole{opacity:.18}
+  .grid.lift{display:block;margin:0;padding:0}.grid.lift .ghost{position:fixed;z-index:20;pointer-events:none;background:#3a5a63;color:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.45)}
   .grid.icons{grid-template-columns:repeat(6,1fr)}
   label{display:block;font-size:13px;color:var(--mute);margin:0 0 5px 4px}
   main.entry{display:flex;flex-direction:column;overflow:hidden;padding:4px 12px 8px}
@@ -290,7 +293,7 @@
       if (n !== seq || pending) return;
       loadError = '';
       data = {all: d.all, plan: d.plan, mail: d.mail || []};
-      meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}};
+      meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}, sorted: !!d.sorted};
       save(); render();
     }, e => { if (n === seq) { loadError = errText(e); render(); } });
   }
@@ -621,7 +624,8 @@
       allRows().forEach(r => { if (r.date.slice(0, 4) === y) sums[r.category] = (sums[r.category] || 0) + r.amount; });
       return [el('p.total', {style: 'font-size:28px;margin-top:14px'}, 'Категории'), el('div.mute', {}, 'Суммы за ' + y + ' год. Нажмите на категорию, чтобы задать бюджет, иконку или группу.'),
         Object.keys(GROUPS).map(g => { const l = meta.categories.filter(c => groupOf(c) === g).sort((a, b) => (sums[b] || 0) - (sums[a] || 0)); return l.length > 0 && [el('h2', {}, g, el('span', {}, round(l.reduce((s, c) => s + (sums[c] || 0), 0)))), el('div.card', {}, l.map(c => el('button.item', {onclick: () => catSheet(c)}, icon(c), mid(c, budgetOf(c) ? 'бюджет ' + round(budgetOf(c)) + ' в месяц' : null), el('span.sum', {}, round(sums[c] || 0)))))]; }),
-        el('div.acts', {}, el('button.btn', {onclick: () => newCategory()}, svg('plus'), 'Новая категория'))];
+        el('div.acts', {}, el('button.btn', {onclick: () => newCategory()}, svg('plus'), 'Новая категория')),
+        meta.sorted ? el('div.acts', {}, el('button.btn', {onclick: () => mutate('sortCategories', {names: []}, () => { meta.sorted = false; }, 'Частые категории снова первые')}, 'Расставить по частоте')) : el('p.mute', {style: 'text-align:center'}, 'Чтобы изменить порядок на экране ввода, подержите иконку и перетащите её.')];
     }
   };
 
@@ -656,8 +660,9 @@
     return () => { if (inline) return close(); sheet(oldTitle, oldBody, oldFoot); $('sheetBody').scrollTop = y; };
   }
 
-  // Частые категории стоят первыми
+  // Свой порядок, если он задан, иначе частые категории первыми
   function byUse() {
+    if (meta.sorted) return [...meta.categories];
     const from = iso(new Date(Date.now() - 90 * 864e5)), n = {};
     if (data) data.all.forEach(r => { if (r[0] >= from) n[r[2]] = (n[r[2]] || 0) + 1; });
     return [...meta.categories].sort((a, b) => (n[b] || 0) - (n[a] || 0));
@@ -665,17 +670,75 @@
   function picker(current, every, picked) {
     const box = el('div.grid');
     const load = () => { const u = byUse(); return every ? [...u, ...Object.keys(meta.groups || {}).filter(c => !u.includes(c) && !['Fuel', 'Anderes', 'Sammelbuchung'].includes(c))] : u; };
-    let names = load(), size = meta.categories.length;
+    let names = load(), size = meta.categories.length, sorted = !!meta.sorted;
     const p = {box, value: current || '', touched: !!current, set(c) { p.value = c; draw(); }, order() { names = load(); }};
     const draw = () => {
-      if (size !== meta.categories.length) { names = load(); size = meta.categories.length; }
+      if (p.drag) return;
+      if (meta.sorted || sorted !== !!meta.sorted || size !== meta.categories.length) { names = load(); sorted = !!meta.sorted; size = meta.categories.length; }
       const all = names.includes(p.value) || !p.value ? names : [p.value, ...names];
-      box.replaceChildren(...all.map(c => el(c === p.value ? 'button.on' : 'button', {title: c, onclick: () => { p.touched = true; if (picked) return picked(c); p.set(c === p.value ? '' : c); }}, icon(c), el('em', {}, c))),
+      box.replaceChildren(...all.map(c => el(c === p.value ? 'button.on' : 'button', {title: c, onclick: () => { if (p.moved) return; p.touched = true; if (picked) return picked(c); p.set(c === p.value ? '' : c); }}, icon(c), el('em', {}, c))),
         el('button.plus', {onclick: () => newCategory(p)}, disc('plus'), el('em', {}, 'Новая')));
     };
+    if (!every) sortable(p, draw);
     p.pick = n => { p.touched = true; if (picked) return picked(n); p.set(n); };
     draw();
     return p;
+  }
+  // Перестановка: подержать иконку, перетащить, отпустить
+  function sortable(p, draw) {
+    const box = p.box;
+    let timer, tile, ghost, tiles, x, y, x0, y0, raf;
+    const place = () => {
+      ghost.style.transform = 'translate(' + (x - x0) + 'px,' + (y - y0) + 'px) scale(1.12)';
+      const s = scroller().getBoundingClientRect(), hit = document.elementFromPoint(x, Math.max(s.top + 20, Math.min(s.bottom - 20, y))), t = hit && hit.closest('.grid button'), to = tiles.indexOf(t);
+      if (to < 0 || t === tile) return;
+      tiles.splice(tiles.indexOf(tile), 1); tiles.splice(to, 0, tile);
+      tiles.forEach((b, i) => b.style.order = i);
+    };
+    const scroller = () => box.scrollHeight > box.clientHeight + 1 ? box : $('sheetBody');
+    const edge = () => { // у края список прокручивается сам
+      const s = scroller(), r = s.getBoundingClientRect();
+      const d = y < r.top + 36 ? -6 : y > r.bottom - 36 ? 6 : 0;
+      if (d) { s.scrollTop += d; place(); }
+      raf = requestAnimationFrame(edge);
+    };
+    const start = () => {
+      p.drag = p.moved = true;
+      tiles = [...box.children].filter(b => meta.categories.includes(b.title));
+      const r = tile.getBoundingClientRect();
+      ghost = tile.cloneNode(true); ghost.className = 'ghost';
+      Object.assign(ghost.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px'});
+      box.lastElementChild.style.order = 9999;
+      tiles.forEach((b, i) => b.style.order = i);
+      const g = el('div.grid.lift', {}, ghost); document.body.append(g); tile.classList.add('hole');
+      if (navigator.vibrate) navigator.vibrate(10);
+      place(); edge();
+    };
+    const end = ok => {
+      clearTimeout(timer);
+      if (!p.drag) { tile = null; return; }
+      cancelAnimationFrame(raf); ghost.parentNode.remove(); p.drag = false; tile = null;
+      setTimeout(() => p.moved = false, 60);
+      const names = tiles.map(b => b.title), before = [...meta.categories], was = !!meta.sorted, shown = [...box.children].map(b => b.title).filter(c => meta.categories.includes(c));
+      if (!ok || names.join('|') === shown.join('|')) return draw();
+      const set = (n, sorted) => () => { meta.categories = n; meta.sorted = sorted; };
+      mutate('sortCategories', {names}, set(names, true), 'Порядок сохранён', () => mutate('sortCategories', {names: was ? before : []}, set(before, was), 'Порядок возвращён'));
+      draw();
+    };
+    box.addEventListener('pointerdown', e => {
+      const t = e.target.closest('button');
+      if (p.drag || !t || !meta.categories.includes(t.title) || e.button) return;
+      tile = t; x = x0 = e.clientX; y = y0 = e.clientY; clearTimeout(timer); timer = setTimeout(start, 380);
+    });
+    document.addEventListener('pointermove', e => {
+      if (!tile) return;
+      x = e.clientX; y = e.clientY;
+      if (p.drag) place(); else if (Math.hypot(x - x0, y - y0) > 9) { clearTimeout(timer); tile = null; }
+    });
+    document.addEventListener('pointerup', () => { if (tile) end(true); });
+    document.addEventListener('pointercancel', () => { if (tile) end(false); });
+    box.addEventListener('touchmove', e => { if (p.drag) e.preventDefault(); }, {passive: false});
+    box.addEventListener('contextmenu', e => e.preventDefault());
   }
   function iconPicker(value, set) {
     const grid = el('div.grid.icons'), list = PICK.includes(value) ? PICK : [value, ...PICK];
