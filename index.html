@@ -664,7 +664,7 @@
       if (entry.nodes[1].parentNode !== $('view')) $('view').replaceChildren(...entry.nodes);
       return;
     }
-    if (tab === 'cats' && $('view').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { stale = true; return; }
+    if (tab === 'cats' && document.activeElement.closest('#view .lim2 label')) { stale = true; return; }
     stale = false;
     if (!data) return $('view').replaceChildren(el('div.empty', {}, loadError || 'Загружаю траты…'), ...(loadError ? [el('div.acts', {}, el('button.btn', {onclick: () => { loadError = ''; render(); refresh(); }}, 'Повторить'))] : []));
     $('monthName').firstElementChild.textContent = monthTitle(month);
