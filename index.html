@@ -207,7 +207,7 @@
     call('list', {}, 'all').then(d => {
       if (n !== seq || pending) return;
       loadError = '';
-      data = {all: d.all, plan: d.plan};
+      data = {all: d.all, plan: d.plan, mail: d.mail || []};
       meta = {categories: d.categories, icons: d.icons, rules: d.rules};
       save(); render();
     }, e => { if (n === seq) { loadError = errText(e); render(); } });
@@ -252,6 +252,40 @@
   function confirmPlan(p, v) {
     if (!parseAmount(v)) return toast('Введите сумму');
     mutate('confirm', {id: p.id, date: p.date, amount: v}, () => { data.all.unshift([today(), parseAmount(v), p.category, '', p.name, 'temp' + Date.now()]); advance(p); }, 'Платёж записан');
+  }
+
+  // Заказы, найденные в почте
+  const mails = () => (data && data.mail) || [];
+  function similar(m) {
+    const day = d => new Date(d + 'T12:00') / 864e5;
+    return m.amount && data.all.find(r => Math.abs(r[1] - m.amount) < 0.6 && Math.abs(day(r[0]) - day(m.date)) <= 4);
+  }
+  const drop = m => { data.mail = mails().filter(x => x.id !== m.id); };
+  const rejectMail = m => mutate('mailReject', {id: m.id}, () => drop(m), 'Убрано');
+  function acceptMail(m) {
+    if (!parseAmount(m.amount)) { mailSheet(m); return toast('Сумма не найдена, введите её'); }
+    mutate('mailAccept', {...m, amount: String(m.amount)}, () => { data.all.unshift([m.date, parseAmount(m.amount), m.category, m.merchant, m.comment, 'mail-' + m.id]); drop(m); }, 'Добавлено в ' + m.category);
+  }
+  function mailSheet(m) {
+    const amount = amountInput(m.amount), cat = picker(m.category);
+    const merchant = field({value: m.merchant}), comment = field({value: m.comment}), date = field({type: 'date', value: m.date});
+    sheet('Новая покупка', [amount, cat.box, el('label', {}, 'Магазин'), merchant, el('label', {}, 'Комментарий'), comment, el('label', {}, 'Дата'), date], [
+      el('button.btn.bad', {onclick: () => { close(); rejectMail(m); }}, 'Не добавлять'),
+      el('button.btn.main', {onclick: () => {
+        if (!parseAmount(amount.value)) return toast('Введите сумму');
+        close(); acceptMail({id: m.id, amount: parseAmount(amount.value), category: cat.value, merchant: merchant.value, comment: comment.value, date: date.value || m.date});
+      }}, 'Добавить')]);
+  }
+  function mailCard() {
+    return el('div.card', {}, mails().map(m => {
+      const s = similar(m);
+      return el('div.due', {},
+        el('button.item', {onclick: () => mailSheet(m)}, icon(m.category), mid(m.merchant + ' · ' + m.category, dayTitle(m.date) + (m.comment ? ' · ' + m.comment : '')), el('span.sum', {}, m.amount ? eur(m.amount) : '?')),
+        s && el('div.mute', {style: 'margin-top:8px;color:var(--warn)'}, 'Похоже, уже записано: ' + (s[3] || s[2]) + ', ' + eur(s[1])),
+        el('div.acts', {},
+          el('button.btn', {onclick: () => rejectMail(m)}, 'Не добавлять'),
+          el('button.btn.main', {onclick: () => acceptMail(m)}, 'Добавить')));
+    }));
   }
 
   function dueCard(list) {
@@ -302,6 +336,7 @@
       return [
         el('p.total', {}, eur(sum)),
         el('div.mute', {}, monthTitle(shift(month, -1)) + ': ' + eur(total(monthRows(shift(month, -1))))),
+        mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         due.length > 0 && [el('h2', {}, 'Ждут подтверждения'), dueCard(due)],
         el('h2', {}, 'По категориям'),
         list.length ? el('div.card', {}, list.map(([c, v]) => {
@@ -333,6 +368,7 @@
     plan() {
       const due = data.plan.filter(p => p.date <= today()), next = data.plan.filter(p => p.date > today());
       return [
+        mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         due.length > 0 && [el('h2', {}, 'Ждут подтверждения'), dueCard(due)],
         el('h2', {}, 'Предстоящие'),
         next.length ? el('div.card', {}, next.map(p => el('button.item', {onclick: () => planSheet(p)}, icon(p.category),
@@ -344,7 +380,7 @@
   function render() {
     document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     document.querySelector('header').hidden = !data || tab === 'add' || tab === 'plan';
-    const n = data ? data.plan.filter(p => p.date <= today()).length : 0;
+    const n = data ? data.plan.filter(p => p.date <= today()).length + mails().length : 0;
     $('dot').hidden = !n; $('dot').textContent = n;
     if (tab === 'add') {
       entry.update();
