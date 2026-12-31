@@ -648,43 +648,71 @@
 
   // ---------- Доходы и накопления ----------
   let homeTab = 'spend';
-  const incomes = m => (data.income || []).filter(x => !m || x.month === m);
-  const signed = v => (v < 0 ? '−' : '+') + round(Math.abs(v));
-  function putIncome(o, text) {
-    mutate('setIncome', {...o, amount: String(o.amount)}, () => { data.income = [...incomes().filter(x => x.id !== o.id), {...o, amount: parseAmount(o.amount)}]; }, text);
+  // Доход действует с указанного месяца, пока его не изменят. only = только этот месяц, сумма 0 = доход закончился
+  const incomeRows = series => (data.income || []).map(x => ({...x, series: x.series || x.id})).filter(x => !series || x.series === series);
+  function incomes(m) {
+    const by = {};
+    incomeRows().forEach(x => (by[x.series] = by[x.series] || []).push(x));
+    return Object.values(by).map(l => l.find(x => x.month === m) || l.filter(x => !x.only && x.month < m).sort((a, b) => a.month < b.month ? 1 : -1)[0])
+      .filter(x => x && x.amount > 0).map(x => ({...x, from: x.month})).sort((a, b) => b.amount - a.amount);
   }
-  function dropIncome(x) {
-    mutate('deleteIncome', {id: x.id}, () => { data.income = incomes().filter(y => y.id !== x.id); }, 'Доход удалён', () => putIncome(x, 'Доход возвращён'));
+  const signed = v => (v < 0 ? '−' : '+') + round(Math.abs(v));
+  const inMonth = m => MONTHS[m.slice(5) - 1].toLowerCase();
+  function putSeries(series, rows, text) {
+    const old = incomeRows(series);
+    const set = l => () => { data.income = [...incomeRows().filter(x => x.series !== series), ...l]; };
+    mutate('replaceIncome', {series, rows}, set(rows), text, () => mutate('replaceIncome', {series, rows: old}, set(old), 'Как было'));
+  }
+  // Новая сумма с месяца m; прежние месяцы и более поздние изменения остаются
+  function changeIncome(x, m, amount, name, only) {
+    const rows = incomeRows(x.series), here = rows.find(r => r.month === m), next = shift(m, 1), out = rows.filter(r => r.month !== m);
+    if (only && here && !here.only && !rows.some(r => r.month === next)) out.push({...here, id: uid(), month: next});
+    out.push({id: here ? here.id : uid(), series: x.series, month: m, amount, name, only});
+    putSeries(x.series, out, only ? 'Изменено только за ' + inMonth(m) : 'Доход изменён с месяца: ' + inMonth(m));
+  }
+  function stopIncome(x, m) {
+    if (x.only) {
+      const rest = incomeRows(x.series).filter(r => r.month !== m);
+      return putSeries(x.series, rest, 'Доход удалён');
+    }
+    const rows = incomeRows(x.series).filter(r => r.month < m);
+    if (rows.some(r => !r.only)) rows.push({id: uid(), series: x.series, month: m, amount: 0, name: x.name, only: false});
+    putSeries(x.series, rows, 'Дохода больше нет с месяца: ' + inMonth(m));
   }
   function incomeForm(m, x) {
+    let only = !!(x && x.only);
     const amount = amountInput(x && x.amount), name = field({placeholder: 'Например, зарплата', value: x ? x.name : '', maxLength: 60}), when = field({type: 'month', value: m});
-    sheet(x ? 'Изменить доход' : 'Новый доход', [amount, el('label', {}, 'Откуда'), name, el('label', {}, 'Месяц'), when], [
-      x && removeBtn(() => { close(); dropIncome(x); }),
+    sheet(x ? 'Доход, ' + monthTitle(m).toLowerCase() : 'Новый доход', [amount, el('label', {}, 'Действует'),
+      options(x && !x.only ? [[false, 'С этого месяца и дальше'], [true, 'Только ' + inMonth(m)]] : [[false, 'Каждый месяц'], [true, 'Только один раз']], only, v => only = v),
+      el('label', {}, 'Откуда'), name, ...(x ? [] : [el('label', {}, 'Начиная с месяца'), when])], [
+      x && removeBtn(() => { close(); stopIncome(x, m); }),
       el('button.btn.main', {onclick: () => {
-        if (!(parseAmount(amount.value) > 0)) { toast('Введите сумму'); return amount.focus(); }
-        const w = /^\d{4}-\d\d$/.test(when.value) ? when.value : m;
-        close(); putIncome({id: x ? x.id : uid(), month: w, amount: parseAmount(amount.value), name: name.value.trim()}, x ? 'Сохранено' : 'Доход за ' + MONTHS[w.slice(5) - 1].toLowerCase() + ' записан');
+        const v = parseAmount(amount.value);
+        if (!(v > 0)) { toast('Введите сумму'); return amount.focus(); }
+        close();
+        if (x) return changeIncome(x, m, v, name.value.trim(), only);
+        const id = uid(), w = /^\d{4}-\d\d$/.test(when.value) ? when.value : m;
+        putSeries(id, [{id, series: id, month: w, amount: v, name: name.value.trim(), only}], only ? 'Доход за ' + inMonth(w) + ' записан' : 'Доход записан на каждый месяц');
       }}, 'Сохранить')].filter(Boolean));
     if (!x) amount.focus();
   }
-  // Доходы одного месяца; пустой месяц сразу открывает форму, если копировать нечего
   function incomeSheet(m) {
-    const list = incomes(m), last = incomes().map(x => x.month).filter(x => x < m).sort().pop(), prev = last ? incomes(last) : [], got = total(list), out = total(monthRows(m));
-    if (!list.length && !prev.length) return incomeForm(m);
+    const list = incomes(m), got = total(list), out = total(monthRows(m));
+    if (!list.length) return incomeForm(m);
     sheet('Доход, ' + monthTitle(m).toLowerCase(), [
-      list.length > 0 && el('div.card', {}, list.map(x => el('button.item', {onclick: () => incomeForm(m, x)}, el('span.ic', {}, svg('wallet')), mid(x.name || 'Доход'), el('span.sum', {}, eur(x.amount))))),
-      list.length > 0 && el('p.mute', {}, 'Доход ' + eur(got) + ', расходы ' + eur(out) + '. ' + (got >= out ? 'Отложено ' : 'Потрачено больше на ') + eur(Math.abs(got - out)) + '.'),
-      !list.length && el('button.btn', {style: 'width:100%;margin:8px 0', onclick: () => { close(); prev.forEach(x => putIncome({id: uid(), month: m, amount: x.amount, name: x.name}, 'Доход за ' + MONTHS[m.slice(5) - 1].toLowerCase() + ' записан')); }}, svg('repeat'), 'Как за ' + MONTHS[last.slice(5) - 1].toLowerCase() + ': ' + eur(total(prev)))
-    ].filter(Boolean), [el('button.btn.main', {onclick: () => incomeForm(m)}, svg('plus'), 'Добавить доход')]);
+      el('div.card', {}, list.map(x => el('button.item', {onclick: () => incomeForm(m, x)}, el('span.ic', {}, svg('wallet')), mid(x.name || 'Доход', x.only ? 'только этот месяц' : 'каждый месяц' + (x.from === m ? ', начиная с этого' : '')), el('span.sum', {}, eur(x.amount)), svg('pencil')))),
+      el('p.mute', {}, m > today().slice(0, 7) ? 'Месяц ещё не начался.' : 'Доход ' + eur(got) + ', расходы ' + eur(out) + '. ' + (got >= out ? 'Отложено ' : 'Потрачено больше на ') + eur(Math.abs(got - out)) + '.')
+    ], [el('button.btn.main', {onclick: () => incomeForm(m)}, svg('plus'), 'Добавить ещё доход')]);
   }
   function saveView() {
     const y = month.slice(0, 4), now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()).slice(0, 7), spend = {}, got = {};
     data.all.length && allRows().forEach(r => { const m = r.date.slice(0, 7); spend[m] = (spend[m] || 0) + r.amount; });
-    incomes().forEach(x => got[x.month] = (got[x.month] || 0) + x.amount);
-    const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(m => got[m] || (m >= first && m <= now)), known = ms.filter(m => got[m]);
+    const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(m => m >= first && m <= now);
+    ms.forEach(m => got[m] = total(incomes(m)));
+    const later = y > now.slice(0, 4) ? total(incomes(y + '-01')) : 0, known = ms.filter(m => got[m]);
     const inc = known.reduce((s, m) => s + got[m], 0), exp = known.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp;
     return [el('div.mute', {style: 'margin-top:4px'}, saved < 0 ? 'Потрачено больше дохода с начала ' + y + ' года' : 'Отложено с начала ' + y + ' года'), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
-      el('div.mute', {}, known.length ? 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '') : 'Внесите доход за месяц, расходы вычтутся сами'),
+      el('div.mute', {}, known.length ? 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '') : later ? 'Год ещё не начался. Доход ' + round(later) + ' в месяц перенесётся сам' : 'Внесите доход за месяц, расходы вычтутся сами'),
       known.length > 1 && el('div.mute', {}, 'в среднем ' + signed(saved / known.length) + ' в месяц'),
       el('div.acts', {}, el('button.btn.main', {onclick: () => incomeForm(y === now.slice(0, 4) ? now : ms[ms.length - 1] || y + '-01')}, svg('plus'), 'Внести доход')),
       ms.length > 0 && [el('h2', {}, 'По месяцам'), el('div.card', {}, [...ms].reverse().map(m => {
@@ -758,7 +786,7 @@
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
         seg, el('p.total', {}, eur(sum)), el('div.mute', {}, plural(rows.length, 'трата', 'траты', 'трат') + ' за месяц'),
-        el('button.earn', {onclick: () => incomeSheet(month)}, svg('wallet'), got ? el('span', {}, 'Доход ' + round(got) + ', ' + (got >= sum ? 'отложено ' : 'перерасход ') + round(Math.abs(got - sum))) : el('span', {}, 'Внести доход за ' + MONTHS[month.slice(5) - 1].toLowerCase()), svg('chevron-right')),
+        el('button.earn', {onclick: () => incomeSheet(month)}, svg('wallet'), got && month > today().slice(0, 7) ? el('span', {}, 'Доход ' + round(got) + ' в плане') : got ? el('span', {}, 'Доход ' + round(got) + ', ' + (got >= sum ? 'отложено ' : 'перерасход ') + round(Math.abs(got - sum))) : el('span', {}, 'Внести доход за ' + inMonth(month)), svg('chevron-right')),
         el('div.months', {}, six.map(([m, v]) => { const i = el('i'); i.style.height = v / top * 46 + 'px'; return el(m === month ? 'button.on' : 'button', {ariaLabel: monthTitle(m) + ': ' + round(v), onclick: () => { month = m; render(); }}, i, MONTHS[m.slice(5) - 1].slice(0, 3)); })),
         due.length > 0 && el('button.notice', {onclick: () => { month = today().slice(0, 7); planAll = false; day = ''; go('plan'); }}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
