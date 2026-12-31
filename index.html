@@ -89,6 +89,9 @@
   .arc circle{fill:none;stroke-width:3}.arc .track{stroke:var(--line);fill:rgba(255,255,255,.06)}.arc .part{stroke:var(--r)}.free .track{stroke-width:1.2}
   .ring em{font-style:normal;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .of{font:700 15px/1.2 var(--num);color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}.of b{color:var(--r)}.free .of b{color:var(--ink)}
+  #crumb{display:grid;grid-template-columns:minmax(96px,1fr) auto minmax(96px,1fr);align-items:center;min-height:46px;padding:0 6px}#crumb button{display:flex;align-items:center;gap:2px;min-height:46px;padding-right:12px;color:var(--accent);font-size:17px;justify-self:start;max-width:130px}#crumb button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#crumb b{font-size:17px;font-weight:650;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #crumb:not([hidden])+header{min-height:44px;padding-top:0}#crumb:not([hidden])+header #monthName{font-size:16px;font-weight:550}
+  .mute .over{color:var(--bad)}
   .strip{touch-action:pan-x;display:flex;overflow-x:auto;margin:0 -16px 12px;padding:0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.strip::-webkit-scrollbar{display:none}
   .strip button{flex:0 0 48px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px}
   .strip small{font-size:12px;color:var(--mute)}.strip b{font:700 22px/1 var(--num)}.strip i{width:6px;height:6px;border-radius:50%}
@@ -176,6 +179,7 @@
 </head>
 <body>
 <div id="app">
+  <div id="crumb" hidden><button aria-label="Назад"></button><b></b><span></span></div>
   <header>
     <button id="prev" aria-label="Предыдущий месяц"></button>
     <div id="monthName"><span></span><input id="month" type="month" aria-label="Выбрать месяц"></div>
@@ -611,7 +615,7 @@
     g.setAttribute('viewBox', '0 0 40 40'); g.setAttribute('class', 'arc');
     const add = (cls, share) => { const x = document.createElementNS(NS, 'circle'); Object.entries({cx: 20, cy: 20, r: 18, pathLength: 100, class: cls, ...(share < 100 ? {'stroke-dasharray': share + ' 100'} : {})}).forEach(([k, w]) => x.setAttribute(k, w)); g.append(x); };
     add('track', 100); if (b && v > 0) add('part', Math.min(100, Math.max(2, v / b * 100)));
-    return el('button.ring' + (b ? over ? '.over' : near ? '.near' : '.ok' : '.free'), {title: c, ariaLabel: c + ': потрачено ' + round(v) + (b ? ' из ' + round(b) + (over ? ', бюджет превышен' : '') : ', без бюджета'), onclick: () => { query = ''; go('list', c); }},
+    return el('button.ring' + (b ? over ? '.over' : near ? '.near' : '.ok' : '.free'), {title: c, ariaLabel: c + ': потрачено ' + round(v) + (b ? ' из ' + round(b) + (over ? ', бюджет превышен' : '') : ', без бюджета'), onclick: () => push(() => { query = ''; go('list', c); })},
       el('span.disc', {}, g, svg(iconName(c))), el('em', {}, c), el('span.of', {}, el('b', {}, Math.round(v).toLocaleString('de-DE')), b ? ' / ' + Math.round(b).toLocaleString('de-DE') : ' €'));
   }
   let byGroups = store.get('groups', false);
@@ -623,7 +627,7 @@
       : [el('h2', {}, 'Бюджет', edit()), el('div.mute.legend', {}, 'Задайте сумму на месяц, и кольцо покажет, сколько уже потрачено')],
       rest.length > 0 && [el('h2', {}, have.length ? 'Без бюджета' : 'Расходы', el('span', {}, round(rest.reduce((s, c) => s + v[c], 0)))), el('div.rings', {}, rest.map(c => ring(c, v[c], 0)))]];
   }
-  const edit = () => el('button', {onclick: () => { catsTab = 'budget'; go('cats'); }}, 'Изменить');
+  const edit = () => el('button', {onclick: () => push(() => { catsTab = 'budget'; go('cats'); })}, 'Изменить');
   let catsTab = 'budget';
   let limitOnly = false;
   function putLimits(c, rows, text) {
@@ -655,7 +659,7 @@
     const row = c => {
       const b = budgetOf(c, m), v = now[c] || 0, one = onlyLimit(c, m), usual = 'обычно тратите ' + round(avg[c] || 0),
         text = mid(c, one ? el('span', {className: 'now'}, lastLimit(c, m) ? 'в другие месяцы ' + round(lastLimit(c, m)) : 'только ' + during(m)) : b ? el('span', {className: v > b ? 'over' : ''}, m > here ? usual : leftText(b, v)) : usual);
-      if (b) { const fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.min(100, v / b * 100) + '%'; bar.style.setProperty('--c', v > b ? 'var(--bad)' : v > b * .85 ? 'var(--due)' : 'var(--ok)'); text.append(bar); }
+      if (b) { const fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.min(100, v / b * 100) + '%'; bar.style.setProperty('--c', v > b ? 'var(--bad)' : v > b * .85 && v < b - .5 ? 'var(--due)' : 'var(--ok)'); text.append(bar); }
       const input = el('input', {inputMode: 'decimal', enterKeyHint: 'done', placeholder: '0', value: b ? num(b) : '', ariaLabel: 'Бюджет ' + c, autocomplete: 'off', oninput: count,
         onfocus: () => input.select(), onkeydown: e => { if (e.key === 'Enter') input.blur(); },
         onchange: () => { const v = parseAmount(input.value) || 0, only = limitOnly; if (v !== b && v >= 0) setTimeout(() => setLimit(c, v, m, only), 30); }});
@@ -792,7 +796,7 @@
       ms.length > 1 && bars,
       !filter && split.length > 1 && [el('h2', {}, 'По категориям'), el('div.card', {}, split.map(([c, v]) => {
         const m = mid(c), fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.max(1, v / max * 100) + '%'; bar.style.setProperty('--c', GROUPS[groupOf(c)][0]); m.append(bar);
-        return el('button.item', {onclick: () => { filter = c; render(true); $('view').scrollTop = 0; }}, icon(c), m, el('span.sum', {}, round(v), el('small', {}, Math.round(v / sum * 100) + ' %')));
+        return el('button.item', {onclick: () => push(() => { filter = c; render(true); $('view').scrollTop = 0; })}, icon(c), m, el('span.sum', {}, round(v), el('small', {}, Math.round(v / sum * 100) + ' %')));
       }))]].flat(2).filter(Boolean);
   }
 
@@ -811,7 +815,7 @@
         seg, el('p.total', {}, eur(sum)), el('div.mute', {}, plural(rows.length, 'трата', 'траты', 'трат') + ' за месяц'),
         el('button.earn', {onclick: () => incomeSheet(month)}, svg('wallet'), got && month > today().slice(0, 7) ? el('span', {}, 'Доход ' + round(got) + ' в плане') : got ? el('span', {}, 'Доход ' + round(got) + ', ' + (got >= sum ? 'отложено ' : 'перерасход ') + round(Math.abs(got - sum))) : el('span', {}, 'Внести доход за ' + inMonth(month)), svg('chevron-right')),
         el('div.months', {}, six.map(([m, v]) => { const i = el('i'); i.style.height = v / top * 46 + 'px'; return el(m === month ? 'button.on' : 'button', {ariaLabel: monthTitle(m) + ': ' + round(v), onclick: () => { month = m; render(); }}, i, MONTHS[m.slice(5) - 1].slice(0, 3)); })),
-        due.length > 0 && el('button.notice', {onclick: () => { month = today().slice(0, 7); planAll = false; day = ''; go('plan'); }}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
+        due.length > 0 && el('button.notice', {onclick: () => push(() => { month = today().slice(0, 7); planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         el('div.seg.small', {}, [[false, 'Категории'], [true, 'Группы']].map(([v, t]) => el(v === byGroups ? 'button.on' : 'button', {onclick: () => { byGroups = v; store.set('groups', v); render(); }}, t))),
         !byGroups ? rows.length || budgeted(month).length ? rings(rows) : el('div.card.empty', {}, 'В этом месяце трат нет. Запишите первую кнопкой «плюс».') :
@@ -820,8 +824,8 @@
           fill.style.width = Math.max(1, x.sum / max * 100) + '%'; bar.style.setProperty('--c', GROUPS[g][0]); m.append(bar);
           return el(open.has(g) ? 'div.grp.open' : 'div.grp', {}, el('button.item', {ariaExpanded: String(open.has(g)), onclick: () => { open.has(g) ? open.delete(g) : open.add(g); render(); }}, disc(GROUPS[g][1]), m,
             el('span.sum', {}, round(x.sum), el('small', {}, Math.round(x.sum / sum * 100) + ' %')), el('span.turn', {}, svg('chevron-right'))),
-            open.has(g) && el('div.sub', {}, cats.map(([c, v]) => el('button.item', {onclick: () => { query = ''; go('list', c); }}, icon(c), mid(c), el('span.sum', {}, eur(v)))),
-              el('button.item', {onclick: () => { query = ''; showList({group: g, period: lastMonths(12)}); }}, el('span.ic', {}, svg('chart-column')), mid(el('span', {style: 'color:var(--accent);font-size:15px'}, 'Смотреть за 12 месяцев')))));
+            open.has(g) && el('div.sub', {}, cats.map(([c, v]) => el('button.item', {onclick: () => push(() => { query = ''; go('list', c); })}, icon(c), mid(c), el('span.sum', {}, eur(v)))),
+              el('button.item', {onclick: () => push(() => { query = ''; showList({group: g, period: lastMonths(12)}); })}, el('span.ic', {}, svg('chart-column')), mid(el('span', {style: 'color:var(--accent);font-size:15px'}, 'Смотреть за 12 месяцев')))));
         })) : el('div.card.empty', {}, 'В этом месяце трат нет. Запишите первую кнопкой «плюс».')
       ];
     },
@@ -852,6 +856,8 @@
         rows.forEach(r => sums[r.date] = (sums[r.date] || 0) + r.amount);
         show.forEach(r => (by[r.date] = by[r.date] || []).push(r));
         note.textContent = plural(rows.length, 'трата', 'траты', 'трат') + ' на ' + eur(total(rows)) + (q.length ? ' за всё время' : listDay ? ' за ' + shortDay(listDay) : ' за месяц');
+        const lim = filter && !q.length && !listDay && !period ? budgetOf(filter, month) : 0;
+        if (lim) note.append(el('span', {className: total(rows) > lim + .5 ? 'over' : ''}, '. Бюджет ' + round(lim) + ', ' + leftText(lim, total(rows))));
         const year = d => (q.length || period) && d.slice(0, 4) !== today().slice(0, 4) ? ' ' + d.slice(0, 4) : '';
         box.replaceChildren(
           ...Object.keys(by).sort().reverse().flatMap(d => [el('h2', {}, dayTitle(d) + year(d), el('span', {}, eur(sums[d]))), el('div.card', {}, by[d].map(r => r.wait ? rowItem(r) : swipe(rowItem(r), {left: {icon: 'trash-2', text: 'Удалить', cls: 'bad', fn: () => removeRow(r)}})))]),
@@ -859,7 +865,9 @@
           ...(rows.length ? [] : [el('div.empty', {}, q.length ? 'Ничего не найдено' : period ? 'За этот период трат нет' : listDay ? 'В этот день трат нет' : 'В этом месяце трат нет')]));
       };
       const chip = (t, off) => t && chips.append(el('button.chip', {onclick: () => { off(); render(true); }}, t, svg('x')));
-      chip(period && period.text, () => { period = null; fMonth = ''; }); chip(fGroup, () => { fGroup = ''; filter = ''; }); chip(filter, () => filter = '');
+      chip(period && period.text, () => { period = null; fMonth = ''; }); const deep = stack.length > 0;
+      if (!(deep && !filter)) chip(fGroup, () => { fGroup = ''; filter = ''; });
+      if (!deep) chip(filter, () => filter = ''); // на странице категории её имя уже в заголовке
       drawStrip(); draw();
       // выбранный день или сегодня видны сразу; после фонового обновления полоска стоит там же
       requestAnimationFrame(() => {
@@ -907,7 +915,9 @@
     const same = shown === tab;
     shown = tab;
     if (same && dragging) { stale = true; return; }
-    document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (stack[0] || {tab}).tab));
+    $('crumb').hidden = !stack.length;
+    if (stack.length) { $('crumb').firstElementChild.replaceChildren(svg('chevron-left'), el('span', {}, nameOf(stack[stack.length - 1]))); $('crumb').children[1].textContent = nameOf({tab, filter, fGroup}); }
     document.querySelector('header').hidden = !data || tab === 'add' || (tab === 'cats' && catsTab !== 'budget') || (tab === 'plan' && planAll) || (tab === 'list' && !!period);
     const badge = (t, n) => { const d = document.querySelector('nav [data-tab=' + t + '] .dot'); d.hidden = !n; d.textContent = n; };
     badge('plan', data ? data.plan.filter(isDue).length : 0); badge('home', mails().length);
@@ -925,6 +935,35 @@
     $('month').value = month; $('month').hidden = yearly;
     $('view').replaceChildren(...views[tab]().flat(3).filter(Boolean));
   }
+  // ---------- Переходы вглубь: «‹ Обзор» возвращает на то же место; жест iPhone «назад» работает через history ----------
+  let stack = [], skipPop = 0;
+  const nameOf = x => ({home: 'Обзор', list: x.filter || x.fGroup || 'Траты', plan: 'Платежи', cats: 'Бюджет', add: 'Добавить'})[x.tab];
+  const snap = () => ({tab, filter, fGroup, period, fMonth, listDay, month, query, catsTab, homeTab, planAll, day, scroll: $('view').scrollTop});
+  const slide = x => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches && $('view').animate) $('view').animate([{transform: 'translateX(' + x + 'px)', opacity: .3}, {transform: 'none', opacity: 1}], {duration: 170, easing: 'ease-out'}); };
+  function push(next) {
+    stack.push(snap());
+    try { history.pushState({depth: stack.length}, ''); } catch (e) {}
+    next(); slide(28);
+  }
+  function restore(x) {
+    ({tab, filter, fGroup, period, fMonth, listDay, month, query, catsTab, homeTab, planAll, day} = x);
+    stripAt = {}; render(true); $('view').scrollTop = x.scroll; slide(-28);
+  }
+  function rewind(n) { stack.length -= n; skipPop++; try { history.go(-n); } catch (e) { skipPop--; } }
+  function back() { if (stack.length) { const x = stack[stack.length - 1]; rewind(1); restore(x); } }
+  addEventListener('popstate', () => {
+    if (skipPop) return void skipPop--;
+    if (stack.length) { close(); restore(stack.pop()); }
+  });
+  function openTab(t) { // вкладка внизу; повторное нажатие возвращает к её началу
+    const first = stack[0];
+    if (first) rewind(stack.length);
+    if (first && first.tab === t) return restore(first);
+    query = ''; day = '';
+    if (t === 'plan' || t === 'cats' || month > today().slice(0, 7)) month = today().slice(0, 7);
+    go(t); if (t === 'add') entry.focus();
+  }
+
   function go(t, f) { tab = t; listDay = fGroup = fMonth = ''; period = null; stripAt = {}; filter = f || ''; render(); $('view').scrollTop = 0; }
 
   function sheet(title, body, foot) {
@@ -1047,7 +1086,7 @@
     let ic = iconName(c), group = groupOf(c);
     const icons = iconPicker(ic, i => ic = i);
     sheet(c, [el('label', {}, 'Группа'), groupOptions(group, g => { group = g; }), el('label', {}, 'Иконка'), icons], [
-      el('button.btn', {onclick: () => { close(); go('list', c); }}, 'Показать траты'),
+      el('button.btn', {onclick: () => { close(); push(() => go('list', c)); }}, 'Показать траты'),
       el('button.btn.main', {onclick: () => { close(); mutate('updateCategory', {name: c, icon: ic, group, budget: (meta.budgets || {})[c] || ''}, () => { meta.icons[c] = ic; (meta.groups = meta.groups || {})[c] = group; }, 'Сохранено'); }}, 'Сохранить')]);
   }
 
@@ -1080,12 +1119,13 @@
   }
 
   document.querySelector('nav').append(...[['home', 'chart-pie', 'Обзор'], ['list', 'list', 'Траты'], ['add', 'plus', 'Добавить'], ['plan', 'calendar-days', 'Платежи'], ['cats', 'target', 'Бюджет']].map(([t, i, name]) => {
-    const b = el(t === 'add' ? 'button.add' : 'button', {onclick: () => { query = ''; day = ''; if (t === 'plan' || t === 'cats' || month > today().slice(0, 7)) month = today().slice(0, 7); go(t); if (t === 'add') entry.focus(); }}, t === 'add' ? el('span', {}, svg(i)) : [svg(i), name], el('i.dot', {hidden: true}));
+    const b = el(t === 'add' ? 'button.add' : 'button', {onclick: () => openTab(t)}, t === 'add' ? el('span', {}, svg(i)) : [svg(i), name], el('i.dot', {hidden: true}));
     b.dataset.tab = t; if (t === 'add') b.ariaLabel = name;
     return b;
   }));
   flick($('view'), goMonth, () => !data || !(tab === 'home' || (tab === 'cats' && catsTab === 'budget')));
   { let y0 = null; $('sheetHead').addEventListener('pointerdown', e => y0 = e.clientY); addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 > 60) close(); y0 = null; }); }
+  $('crumb').firstElementChild.onclick = back;
   $('prev').append(svg('chevron-left')); $('next').append(svg('chevron-right')); $('sheetHead').lastElementChild.append(svg('x'));
   $('sheetHead').lastElementChild.onclick = close;
   $('shade').onclick = e => { if (e.target === $('shade')) close(); };
