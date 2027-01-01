@@ -175,6 +175,46 @@
   .sw{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:58px;text-align:left;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0 14px;padding:8px 4px}.sw span{color:var(--mute);font-size:13px;display:block}.sw i{flex:none;width:52px;height:32px;border-radius:16px;background:var(--raise);position:relative;transition:background .15s}.sw i::after{content:'';position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}.sw[aria-checked=true] i{background:var(--accent)}.sw[aria-checked=true] i::after{left:22px}
   .wait{width:100%;background:var(--raise);color:var(--due);border-radius:12px;padding:11px 14px;font-weight:600;font-size:14px}
   .empty{text-align:center;color:var(--mute);padding:32px 20px}
+  /* Стекло в духе iOS 26: размытие только у плавающих элементов, чтобы прокрутка оставалась лёгкой */
+  :root{--glass:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.07) 45%,rgba(255,255,255,.11)),rgba(24,46,56,.5);--rim:inset 0 1px .5px rgba(255,255,255,.5),inset 0 -1px .5px rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.2),0 8px 26px rgba(0,0,0,.3);--blur:blur(18px) saturate(180%);--tab:calc(74px + max(10px,env(safe-area-inset-bottom) - 8px));--line:rgba(255,255,255,.14)}
+  #app{position:relative}
+  #monthName,header button,#crumb button,nav::before,nav .add,#sheetHead button,#toast{background:var(--glass);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+  header{gap:8px;padding:6px 16px 8px;min-height:58px}
+  header button{border-radius:50%;color:var(--ink)}#gear{right:16px;color:var(--ink)}
+  #monthName{border-radius:22px;min-height:44px;min-width:128px;padding:0 12px;display:grid;place-items:center;font-size:16px;white-space:nowrap}
+  #crumb{padding:6px 16px}#crumb button{color:var(--ink);border-radius:23px;padding:0 15px 0 8px;min-height:44px}
+  main:not(.entry){padding-top:10px;padding-bottom:calc(var(--tab) + 18px);scroll-padding-bottom:var(--tab);-webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px)}
+  #app main.entry{padding-bottom:calc(var(--tab) + 4px)}
+  .kb #app main{padding-bottom:12px}
+  nav{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:0;padding:8px 20px max(10px,calc(env(safe-area-inset-bottom) - 8px));background:none;border:0;pointer-events:none}
+  nav::after{content:'';position:absolute;z-index:-2;left:0;right:0;bottom:0;height:130%;background:linear-gradient(transparent,rgba(12,24,31,.9) 75%);pointer-events:none}
+  nav::before{content:'';position:absolute;z-index:-1;left:20px;right:92px;top:8px;height:60px;border-radius:30px}
+  nav button{flex:1;height:60px;min-height:0;pointer-events:auto;color:var(--ink);isolation:isolate;gap:2px;font-size:11px;font-weight:550}
+  nav button.on::before{content:'';position:absolute;z-index:-1;inset:4px;border-radius:26px;background:rgba(255,255,255,.16)}
+  nav .add{flex:none;width:60px;margin-left:12px;border-radius:50%;place-items:center}
+  nav .add.on::before{display:none}
+  nav .add span,nav .add.on span{width:60px;height:60px;border:0;background:none;color:var(--accent)}
+  nav .add.on{background:var(--accent)}nav .add.on span{color:var(--on)}
+  nav .add svg.i{width:28px;height:28px;stroke-width:2}
+  .dot{top:4px}
+  .card{border:0;border-radius:24px;background:rgba(255,255,255,.075);padding:0 12px;overflow:hidden}
+  .card .sub{margin:0 -12px;padding:0 12px}
+  .btn,.wait,.day{border-radius:26px}.foot .btn,.foot .day{min-height:52px}
+  .btn:not(.main):not(.bad),.day{box-shadow:inset 0 .5px .5px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.1)}
+  .btn.main{box-shadow:inset 0 1px .5px rgba(255,255,255,.65)}
+  .field{border:0;border-radius:18px;background:rgba(255,255,255,.1)}
+  .search .field,.funnel,.earn{border-radius:24px}.funnel{border:0;background:rgba(255,255,255,.1)}
+  .notice{border-radius:24px;padding:10px 16px}
+  .seg{border-radius:22px}.seg button{border-radius:19px}.seg .on{box-shadow:inset 0 .5px .5px rgba(255,255,255,.35)}
+  .strip button,.grid button{border-radius:20px}
+  #shade{background:rgba(5,10,14,.45);padding:0 6px max(6px,env(safe-area-inset-bottom) - 20px)}
+  #sheet{border-radius:36px;max-height:calc(94% - env(safe-area-inset-top));overflow:hidden;background:linear-gradient(170deg,rgba(255,255,255,.1),rgba(255,255,255,.03) 40%),rgba(24,45,55,.84);box-shadow:var(--rim);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+  #sheetHead{padding:12px 12px 4px 22px}#sheetHead button{border-radius:50%;color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px .5px rgba(255,255,255,.4);background:rgba(255,255,255,.12)}
+  #sheetFoot{padding-bottom:16px}
+  #toast{color:var(--ink);border-radius:26px;min-height:50px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06)),rgba(24,46,56,.82)}#toast button{color:var(--accent)}
+  nav .add,header button,#crumb button,.btn{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}nav .add:active,header button:active,#crumb button:active,.btn:active{transform:scale(.94)}
+  @media(max-width:385px){header{gap:5px;padding-left:10px;padding-right:10px}header:has(#gear:not([hidden])){justify-content:flex-start}#gear{right:10px}}
+  @media(prefers-reduced-transparency:reduce){#monthName,header button,#crumb button,nav::before,nav .add:not(.on),#toast,#sheet{background:#223e4a;-webkit-backdrop-filter:none;backdrop-filter:none}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
