@@ -1253,7 +1253,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
           part('Нужно подтверждать', rep.filter(p => !p.auto)), part('Записываются сами', rep.filter(p => p.auto)), part('Разовые', once),
           !data.plan.length && el('div.empty', {}, 'Добавьте аренду, страховку или подписку, и приложение напомнит о дате.'), add];
       }
-      const items = occurrences(month), paid = paidGroups().filter(x => x.date.slice(0, 7) === month), left = items.reduce((s, o) => s + o.p.amount, 0), done = paid.reduce((s, x) => s + x.sum, 0), cur = month === today().slice(0, 7);
+      const items = occurrences(month), paid = paidGroups().filter(x => x.date.slice(0, 7) === month), left = items.reduce((s, o) => s + o.p.amount, 0), done = paid.reduce((s, x) => s + x.sum, 0);
       const marks = {}; paid.forEach(x => marks[x.date] = 'done');
       [...items].reverse().forEach(o => marks[o.date] = days(o.date) < 0 ? 'late' : days(o.date) === 0 ? 'now' : 'next');
       const dates = Object.keys(marks).filter(d => d.slice(0, 7) === month); // все платежи в один день: полоска дней не нужна
@@ -1263,7 +1263,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
       const head = left ? [el('p.total', {}, eur(left)), el('div.mute', {}, 'осталось оплатить ' + during(month) + (done ? ', оплачено ' + eur(done) : ''))]
         : done ? [el('p.total.word', {}, svg('check'), 'Всё оплачено'), el('div.mute', {}, plural(paid.length, 'платёж', 'платежа', 'платежей') + ' на ' + eur(done) + ' ' + during(month))]
         : [el('p.total.word', {}, 'Платежей нет'), el('div.mute', {}, during(month))];
-      const fill = el('i'), bar = el('div.bar', {}, fill), strip = el('div.strip', {style: 'margin-top:14px'}), ahead = cur && !left ? occurrences(shift(month, 1)) : [];
+      const fill = el('i'), bar = el('div.bar', {}, fill), strip = el('div.strip', {style: 'margin-top:14px'});
       fill.style.width = (left + done ? done / (left + done) * 100 : 0) + '%'; bar.style.setProperty('--c', 'var(--ok)');
       if (dates.length > 1) {
         fillStrip(strip, d => marks[d], day, d => { const x = strip.scrollLeft; day = day === d || !marks[d] ? '' : d; planAt = x; render(true); }, ', есть платежи');
@@ -1271,7 +1271,6 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
       }
       return [seg, head, left > 0 && done > 0 && bar, dates.length > 1 && strip,
         part('late', 'Просрочено', late), part('now', 'Сегодня', now), part('', 'Предстоит', soon),
-        ahead.length > 0 && !day && part('', 'Следующие, ' + inMonth(shift(month, 1)), ahead),
         ok.length > 0 && el('div.card.fold', {}, fold('paid', 'check', 'Оплачено', plural(ok.length, 'платёж', 'платежа', 'платежей'), el('span.sum', {}, eur(ok.reduce((s, x) => s + x.sum, 0))), () => ok.map(paidRow), '.wide')), add];
     },
     budget() { return [budgetView()]; },
