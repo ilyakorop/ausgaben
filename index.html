@@ -428,10 +428,16 @@
     if (Object.keys(pots).length) allRows().filter(inPot).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : isDeposit(b) - isDeposit(a)).forEach(r => {
       const p = pots[potOf(r)]; p.rows.unshift(r);
       if (isDeposit(r)) { p.put += r.amount; p.left += r.amount; return; }
-      const v = Math.max(0, Math.min(p.left, r.amount)); // чего в копилке не хватило, остаётся обычной тратой
-      if (v) { cover.set(r.id, v); p.left -= v; p.used += v; }
+cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хватило: копилка в минусе, долг закроют следующие пополнения
     });
     return potMemo = {all: data.all, n: data.all.length, out: outbox.length, pots: meta.pots, trips: meta.trips, by: pots, cover};
+  }
+  const inPotText = v => (v < -.5 ? '−' : '') + round(Math.abs(v));
+  // Когда закроется долг при обычном ежемесячном платеже
+  function debtText(c, left) {
+    if (left > -.5) return '';
+    const per = data.plan.filter(p => p.every).reduce((s, p) => s + (split(p) ? p.parts.filter(y => y.category === c).reduce((t, y) => t + y.amount, 0) : p.category === c ? p.amount : 0) / p.every, 0);
+    return 'Долг ' + round(-left) + (per > 0 ? ' закроется за ' + plural(Math.ceil(-left / per - .001), 'месяц', 'месяца', 'месяцев') + ' при платеже ' + round(per) + ' в месяц' : ' закроют следующие пополнения');
   }
   const fromPot = r => data ? potState().cover.get(r.id) || 0 : 0;
   const cost = r => r.amount - fromPot(r); // сколько трата стоит этому месяцу
@@ -710,7 +716,7 @@
       fromTrip = true; amount.value = comment.value = ''; date.value = today(); cat.touched = false; cat.fold(); cat.order(); cat.set(''); cat.box.scrollTop = 0; show();
       if (document.activeElement) document.activeElement.blur();
       const b = budgetOf(o.category), pot = data && inPot(o) && potState().by[potOf(o)];
-      if (pot) { toast(o.category + ', ' + eur(parseAmount(o.amount)) + '. В копилке осталось ' + round(pot.left)); flush(); return render(); }
+      if (pot) { toast(o.category + ', ' + eur(parseAmount(o.amount)) + '. В копилке ' + inPotText(pot.left)); flush(); return render(); }
       toast((b ? '' : 'Записано: ') + o.category + ', ' + eur(parseAmount(o.amount)) + (b && data && o.date.slice(0, 7) === today().slice(0, 7) ? '. Бюджет: ' + leftText(b, spent(o.category, o.date.slice(0, 7))) : ''));
       flush(); render();
     };
@@ -930,13 +936,13 @@
   const potText = p => 'собрано ' + round(p.start + p.put) + ', потрачено ' + round(p.used);
   function potRow(c, title) {
     const p = potState().by[c], all = p.start + p.put, fill = el('i'), bar = el('div.bar', {}, fill), text = mid(title || c, 'из ' + round(all) + ', потрачено ' + round(p.used));
-    fill.style.width = (all ? p.left / all * 100 : 0) + '%'; bar.style.setProperty('--c', 'var(--accent)'); text.append(bar);
-    return el('button.item', {onclick: () => potSheet(c)}, title ? disc('piggy-bank') : icon(c), text, el('span.sum', {}, round(p.left)), svg('chevron-right'));
+    fill.style.width = (p.left < 0 ? 100 : all ? p.left / all * 100 : 0) + '%'; bar.style.setProperty('--c', p.left < 0 ? 'var(--bad)' : 'var(--accent)'); text.append(bar);
+    return el('button.item', {onclick: () => potSheet(c)}, title ? disc('piggy-bank') : icon(c), text, el('span.sum' + (p.left < -.5 ? '.minus' : ''), {}, inPotText(p.left)), svg('chevron-right'));
   }
   const potCard = c => (meta.pots || {})[c] && el('div.card', {style: 'margin-bottom:12px'}, potRow(c, 'В копилке'));
   function potsCard() {
     const by = potState().by, list = Object.keys(by).sort((a, b) => by[b].left - by[a].left);
-    return [el('h2', {}, 'Копилки', list.length > 1 && el('span', {}, round(list.reduce((s, c) => s + by[c].left, 0)))), el('div.card', {}, list.map(c => potRow(c)),
+    return [el('h2', {}, 'Копилки', list.length > 1 && el('span', {}, inPotText(list.reduce((s, c) => s + by[c].left, 0)))), el('div.card', {}, list.map(c => potRow(c)),
       el('button.item', {onclick: choosePot}, el('span.ic', {style: 'color:var(--accent)'}, svg('plus')), mid('Новая копилка', list.length ? null : 'видно, сколько уже отложено и потрачено')))];
   }
   function choosePot() {
@@ -947,7 +953,7 @@
     const old = (meta.pots || {})[c], from = old ? old.from : today().slice(0, 7), amount = amountInput(old && old.start);
     const put = (p, text, undo) => mutate('setPot', {name: c, from: p ? p.from : '', start: p ? p.start : 0}, () => { const l = {...(meta.pots || {})}; if (p) l[c] = p; else delete l[c]; meta.pots = l; }, text, undo);
     sheet((old ? 'Копилка: ' : 'Новая копилка: ') + c, [el('p.mute', {style: 'text-align:center;margin:0'}, 'Сколько уже было отложено до 1 ' + GEN[from.slice(5) - 1] + ' ' + from.slice(0, 4) + '?'), amount,
-      el('p.mute', {style: 'margin:8px 4px'}, 'Платежи «' + c + '» ' + since(from) + ' пополняют копилку. Обычные траты в этой категории берутся из неё и не входят в расходы месяца второй раз.')], [
+      el('p.mute', {style: 'margin:8px 4px'}, 'Платежи «' + c + '» ' + since(from) + ' пополняют копилку. Обычные траты в этой категории берутся из неё и не входят в расходы месяца второй раз. Потратите больше, чем есть: копилка уйдёт в минус, и следующие пополнения закроют долг.')], [
       old && el('button.btn.bad', {onclick: () => { close(); put(null, 'Копилка убрана, траты остались', () => put(old, 'Копилка возвращена')); }}, 'Убрать копилку'),
       el('button.btn.main', {onclick: () => { close(); put({from, start: Math.max(0, parseAmount(amount.value))}, old ? 'Сохранено' : 'Копилка создана', () => put(old || null, 'Как было')); }}, 'Сохранить')].filter(Boolean));
     amount.focus();
@@ -956,7 +962,7 @@
   function potSheet(c) {
     const p = potState().by[c], regular = data.plan.some(x => x.every && (split(x) ? x.parts.some(y => y.category === c) : x.category === c));
     const line = (a, b, v) => el('div.item', {style: 'min-height:50px'}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)));
-    sheet('Копилка: ' + c, [el('div.big', {}, eur(p.left)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, potText(p)),
+    sheet('Копилка: ' + c, [el('div.big', p.left < -.005 ? {style: 'color:var(--bad)'} : {}, eur(p.left)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, potText(p) + (debtText(c, p.left) ? '. ' + debtText(c, p.left) : '')),
       el('div.card', {}, p.rows.slice(0, 40).map(r => line(isDeposit(r) ? 'Отложено' : r.comment || r.merchant || (r.category !== c ? r.category : 'Потрачено'), shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
         el('button.item', {onclick: () => potForm(c)}, mid('Было раньше', 'до 1 ' + GEN[p.from.slice(5) - 1] + ' ' + p.from.slice(0, 4)), el('span.sum', {}, round(p.start)), svg('pencil'))),
       el('div.card', {style: 'margin-top:14px'}, tripRowFor(c), (meta.trips || []).filter(t => t.pot === c && t.to < today()).reverse().map(t => el('button.item', {onclick: () => tripSheet(t)}, disc('plane'), mid(t.name, tripDays(t) + (t.to.slice(0, 4) !== today().slice(0, 4) ? ' ' + t.to.slice(0, 4) : '')), el('span.sum', {}, round(gross(tripRows(t))))))),
@@ -989,11 +995,11 @@
   }
   const dropTrip = t => mutate('deleteTrip', {name: t.name}, () => applyTrips(meta.trips.filter(x => x.name !== t.name), x => x[7] === t.name ? [...x.slice(0, 7), ''] : x), 'Поездка убрана, траты остались обычными');
   function tripSheet(t) {
-    const rows = tripRows(t), sum = gross(rows), by = {}, end = t.to < today() ? t.to : today(), n = Math.max(1, Math.round((at(end) - at(t.from)) / 864e5) + 1), who = {}, paid = rows.reduce((s, r) => s + fromPot(r), 0), pot = potState().by[t.pot], on = t.to >= today();
+    const rows = tripRows(t), sum = gross(rows), by = {}, end = t.to < today() ? t.to : today(), n = Math.max(1, Math.round((at(end) - at(t.from)) / 864e5) + 1), who = {}, pot = potState().by[t.pot], on = t.to >= today();
     rows.forEach(r => { (by[r.category] = by[r.category] || []).push(r); if (r.who) who[r.who] = (who[r.who] || 0) + r.amount; });
     const list = Object.entries(by).map(([c, l]) => [c, l, gross(l)]).sort((a, b) => b[2] - a[2]), to = field({type: 'date', value: t.to, min: t.from, onchange: () => { const v = to.value; if (v && v >= t.from && v !== t.to) { close(); stop(v); } }});
     const stop = v => mutate('endTrip', {name: t.name, to: v}, () => applyTrips(meta.trips.map(x => x.name === t.name ? {...x, to: v} : x), x => x[7] === t.name && x[0] > v ? [...x.slice(0, 7), ''] : x), v < today() ? 'Отпуск закончен' : 'Отпуск до ' + shortDay(v));
-    sheet(t.name, [el('div.big', {}, eur(sum)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, tripDays(t) + (rows.length && t.from <= today() ? ', около ' + round(sum / n) + ' в день' : '') + (pot ? '. В копилке ' + t.pot + ' ' + round(pot.left) : '') + (sum - paid > .5 ? '. Сверх копилки ' + round(sum - paid) : '')),
+    sheet(t.name, [el('div.big', {}, eur(sum)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, tripDays(t) + (rows.length && t.from <= today() ? ', около ' + round(sum / n) + ' в день' : '') + (pot ? '. В копилке ' + t.pot + ' ' + inPotText(pot.left) : '') + (pot && debtText(t.pot, pot.left) ? '. ' + debtText(t.pot, pot.left) : '')),
       list.length ? el('div.card', {}, list.map(([c, l, v]) => { const fill = el('i'), bar = el('div.bar', {}, fill), text = mid(c, plural(l.length, 'трата', 'траты', 'трат')); fill.style.width = Math.max(2, v / list[0][2] * 100) + '%'; text.append(bar);
         return el('button.item', {onclick: () => { const back = nested(t.name + ': ' + c, [el('div.card', {}, l.map(rowItem))], [el('button.btn', {onclick: () => back()}, 'Назад')]); }}, icon(c), text, el('span.sum', {}, round(v), el('small', {}, Math.round(v / sum * 100) + ' %'))); })) : el('div.empty', {}, 'Трат пока нет'),
       Object.keys(who).length > 1 && el('p.mute', {style: 'margin:12px 4px'}, Object.entries(who).map(([w, v]) => w + ' ' + round(v)).join(', ')),
@@ -1009,7 +1015,7 @@
   function spendPot(c) { // категория уже известна, спрашиваем только сумму
     if (!me()) return askWho(() => spendPot(c));
     const left = potState().by[c].left, amount = amountInput(), comment = field({placeholder: 'На что, например отель', enterKeyHint: 'done'}), date = field({type: 'date', value: today()}), note = el('p.mute', {style: 'text-align:center;margin:0 0 14px'});
-    const show = () => { const v = parseAmount(amount.value); note.textContent = !(v > 0) ? 'В копилке ' + eur(left) : v > left + .004 ? 'В копилке ' + eur(left) + '. Не хватает ' + eur(v - left) + ', они войдут в расходы месяца' : 'Останется ' + eur(left - v); };
+    const show = () => { const v = parseAmount(amount.value); note.textContent = !(v > 0) ? 'В копилке ' + eur(left) : v > left + .004 ? 'Копилка уйдёт в минус: ' + eur(left - v) + '. Долг закроют следующие пополнения' : 'Останется ' + eur(left - v); };
     amount.oninput = show; show();
     comment.onkeydown = e => { if (e.key === 'Enter') comment.blur(); };
     sheet('Потратить из копилки: ' + c, [amount, note, el('label', {}, 'Комментарий'), comment, el('label', {}, 'Дата'), date], [el('button.btn.main', {onclick: () => {
@@ -1129,7 +1135,7 @@
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
         seg, head,
-        (t => t && t.from <= here + '-31' && month === here && el('button.notice.calm', {onclick: () => tripSheet(t)}, svg('plane'), mid('Отпуск: ' + t.name, t.from > today() ? 'включится ' + shortDay(t.from) : 'потрачено ' + round(gross(tripRows(t))) + (potState().by[t.pot] ? ', в копилке ' + round(potState().by[t.pot].left) : '')), svg('chevron-right')))(tripNow()),
+        (t => t && t.from <= here + '-31' && month === here && el('button.notice.calm', {onclick: () => tripSheet(t)}, svg('plane'), mid('Отпуск: ' + t.name, t.from > today() ? 'включится ' + shortDay(t.from) : 'потрачено ' + round(gross(tripRows(t))) + (potState().by[t.pot] ? ', в копилке ' + inPotText(potState().by[t.pot].left) : '')), svg('chevron-right')))(tripNow()),
         due.length > 0 && el('button.notice', { onclick: () => push(() => { month = here; planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         month === here && store.get('later', '') !== here && (x => x.length > 2 && el('button.notice.calm', {onclick: suggestSheet}, svg('sparkles'), mid('Предложить бюджеты', plural(x.length, 'категория', 'категории', 'категорий') + ' по прошлым тратам'), svg('chevron-right')))(suggestions()),
