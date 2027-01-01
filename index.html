@@ -146,7 +146,7 @@
   .grid.lift{display:block;margin:0;padding:0}.grid.lift .ghost{position:fixed;z-index:20;pointer-events:none;background:#3a5a63;color:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.45)}
   .grid.icons{grid-template-columns:repeat(6,1fr)}
   label{display:block;font-size:13px;color:var(--mute);margin:0 0 5px 4px}
-  main.entry{display:flex;flex-direction:column;overflow:hidden;padding:4px 12px 8px}
+  main.entry{display:flex;flex-direction:column;overflow:hidden;padding:10px 12px 8px}
   .big{font:700 58px/1.1 var(--num);font-variant-numeric:tabular-nums;text-align:center;padding:10px 0 8px;white-space:nowrap}
   .big.zero{color:var(--mute)}
   main.entry .grid{flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start;margin:0;padding:2px}
@@ -154,8 +154,8 @@
   .trip{align-self:flex-start;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:20px;background:var(--soft);color:var(--mute);font-size:14px;font-weight:600;margin:2px 0 8px}.trip.on{color:var(--accent)}.trip svg.i{width:17px;height:17px}
   .two.one{grid-template-columns:1fr}
   .two .field{margin:0;min-height:44px}
-  main.entry .amount{font-size:60px;padding:6px 4px;flex:none}
-  main.entry .foot{margin-top:auto}
+  main.entry .amount{font-size:60px;padding:12px 4px 4px;flex:none;margin:auto 0}
+  .kb main.entry .amount{font-size:46px;padding:10px 4px 0}
   .foot{display:grid;grid-template-columns:auto 1fr;gap:8px}
   .day{position:relative;margin:0;min-height:52px;padding:0 16px;border-radius:12px;background:var(--raise);color:var(--accent);font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
   .day input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
@@ -164,7 +164,8 @@
   h2 button{color:var(--accent);font-weight:600;padding:12px;margin:-12px;display:flex;align-items:center;gap:2px}h2 button svg.i{width:17px;height:17px}
   #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#eef6f4;color:#10242b;padding:0 18px;min-height:46px;border-radius:12px;font-size:15px;z-index:9;width:max-content;max-width:92%;display:flex;align-items:center;gap:16px}
   #toast button{color:#0a6b4c;font-weight:700;min-height:46px}
-  .entering #toast,.kb #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+  .kb #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}.entering:not(.kb) #toast{bottom:auto;top:calc(240px + env(safe-area-inset-top))}
+  #toast{pointer-events:none}#toast button{pointer-events:auto}
   .part{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.part .item{flex:1;min-width:0}.part input{width:104px;border:0;background:none;text-align:right;font:700 20px/1.2 var(--num);min-height:44px}.part .rm{width:40px;height:48px;display:grid;place-items:center;color:var(--mute)}
   .sw{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:58px;text-align:left;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0 14px;padding:8px 4px}.sw span{color:var(--mute);font-size:13px;display:block}.sw i{flex:none;width:52px;height:32px;border-radius:16px;background:var(--raise);position:relative;transition:background .15s}.sw i::after{content:'';position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}.sw[aria-checked=true] i{background:var(--accent)}.sw[aria-checked=true] i::after{left:22px}
   .wait{width:100%;background:var(--raise);color:var(--due);border-radius:12px;padding:11px 14px;font-weight:600;font-size:14px}
@@ -774,7 +775,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     };
     date.onclick = () => { try { date.showPicker(); } catch (e) {} };
     return {
-      nodes: [wait, amount, cat.box, el('div.two.one', {}, comment), tripBtn, el('div.foot', {}, el('label.day', {}, svg('calendar-days'), dayText, date), el('button.btn.main', {onclick: save}, 'Сохранить'))],
+      nodes: [wait, cat.box, amount, el('div.two.one', {}, comment), tripBtn, el('div.foot', {}, el('label.day', {}, svg('calendar-days'), dayText, date), el('button.btn.main', {onclick: save}, 'Сохранить'))],
       focus() { amount.focus(); },
       preset(c) { if (amount.value || comment.value) return; cat.touched = !!c; cat.set(c); }, // открыли «+» со страницы категории
       update() {
