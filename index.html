@@ -182,7 +182,7 @@
   header{gap:8px;padding:6px 16px 8px;min-height:58px}
   header button{border-radius:50%;color:var(--ink)}#gear{right:16px;color:var(--ink)}
   #monthName{border-radius:22px;min-height:44px;min-width:128px;padding:0 12px;display:grid;place-items:center;font-size:16px;white-space:nowrap}
-  #crumb{padding:6px 16px}#crumb button{color:var(--ink);border-radius:23px;padding:0 15px 0 8px;min-height:44px}
+  #crumb{padding:6px 16px;grid-template-columns:44px 1fr 44px;gap:8px}#crumb button{color:var(--ink);border-radius:50%;width:44px;height:44px;min-height:0;padding:0 2px 0 0;justify-content:center}#crumb b{max-width:100%;text-align:center}
   main:not(.entry){padding-top:10px;padding-bottom:calc(var(--tab) + 18px);scroll-padding-bottom:var(--tab);-webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px)}
   #app main.entry{padding-bottom:calc(var(--tab) + 4px)}
   .kb #app main{padding-bottom:12px}
@@ -389,11 +389,15 @@
       [twoStep(() => ['Создать ключ'], async () => (await call('payKey', {name: me()}, 'none')).key, () => ['Скопировать ключ'], k => copy(k, 'Ключ скопирован'))]);
   }
   async function accessSheet() {
-    sheet('Кто подключён', [el('p.mute', {}, 'Загружаю…')], []);
+    const list = el('div', {}, el('p.mute', {style: 'margin:0 4px'}, 'Загружаю…'));
+    sheet('Телефоны и Apple Pay', [list, el('div.card', {style: 'margin-top:14px'},
+      el('button.item', {onclick: inviteSheet}, disc('smartphone'), mid('Добавить телефон', 'общие траты, платежи и бюджет'), svg('chevron-right')),
+      el('button.item', {onclick: paySetup}, disc('credit-card'), mid('Ключ для Apple Pay', 'для команды «Ausgabe»'), svg('chevron-right')))], []);
     const draw = r => {
       const name = k => k.kind === 'invite' ? 'Ссылка-приглашение' : k.kind === 'add' ? 'Apple Pay' + (k.name ? ', ' + k.name : '') : [k.name, k.device].filter(Boolean).join(', ') || 'Телефон';
       const note = k => [k.id === r.me && 'это устройство', k.kind === 'invite' ? 'ещё не открыта' : k.kind === 'add' ? 'только добавляет покупки' : '', k.kind !== 'invite' && (k.seen ? 'был(а) ' + dayTitle(k.seen).toLowerCase() : 'ещё не использовался')].filter(Boolean).join(', ');
-      $('sheetBody').replaceChildren(el('div.card', {}, r.keys.map(k => el('button.item', {onclick: () => k.id === r.me ? toast('Это устройство. Отключить его можно с другого телефона') : ask(k, name(k))}, disc(k.kind === 'invite' ? 'share' : k.kind === 'add' ? 'credit-card' : 'smartphone'), mid(name(k), note(k)), k.id !== r.me && el('span.mute', {}, 'Отключить')))),
+      if (!list.isConnected) return;
+      list.replaceChildren(el('div.card', {}, r.keys.map(k => el('button.item', {onclick: () => k.id === r.me ? toast('Это устройство. Отключить его можно с другого телефона') : ask(k, name(k))}, disc(k.kind === 'invite' ? 'share' : k.kind === 'add' ? 'credit-card' : 'smartphone'), mid(name(k), note(k)), k.id !== r.me && el('span.mute', {}, 'Отключить')))),
         el('p.mute', {style: 'margin:12px 4px'}, r.old ? 'Старый общий ключ ещё работает. Отключите его, когда оба телефона и обе команды Apple Pay есть в списке и использовались.' : 'Старый общий ключ отключён.'));
       const me2 = r.keys.find(k => k.id === r.me), off = el('button.btn.bad', {onclick: () => { if (!off.dataset.sure) { off.dataset.sure = 1; off.textContent = 'Точно отключить старый ключ?'; return; } run1('closeOld', {}); }}, 'Отключить старый ключ');
       $('sheetFoot').replaceChildren(...(r.old && me2 && me2.kind === 'app' ? [off] : []));
@@ -1190,7 +1194,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
         seg, head,
-        (t => t && t.from <= here + '-31' && month === here && el('button.notice.calm', {onclick: () => tripSheet(t)}, svg('plane'), mid('Отпуск: ' + t.name, t.from > today() ? 'включится ' + shortDay(t.from) : 'потрачено ' + round(gross(tripRows(t))) + (potState().by[t.pot] ? ', в копилке ' + inPotText(potState().by[t.pot].left) : '')), svg('chevron-right')))(tripNow()),
+        (t => t && t.from <= here + '-31' && month === here && el('button.notice.calm', {onclick: () => tripSheet(t)}, svg('plane'), mid('Отпуск: ' + t.name + (t.from > today() ? '' : ', до ' + shortDay(t.to)), t.from > today() ? 'включится ' + shortDay(t.from) : 'потрачено ' + round(gross(tripRows(t))) + (potState().by[t.pot] ? ', в копилке ' + inPotText(potState().by[t.pot].left) : '')), svg('chevron-right')))(tripNow()),
         due.length > 0 && el('button.notice', { onclick: () => push(() => { month = here; planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         month === here && store.get('later', '') !== here && (x => x.length > 2 && el('button.notice.calm', {onclick: suggestSheet}, svg('sparkles'), mid('Предложить бюджеты', plural(x.length, 'категория', 'категории', 'категорий') + ' по прошлым тратам'), svg('chevron-right')))(suggestions()),
@@ -1277,12 +1281,12 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     },
     budget() { return [budgetView()]; },
     cats() {
-      return [el('div.card', {}, el('button.item', {onclick: () => askWho()}, disc('user-round'), mid(me() || 'Ваше имя', 'этот телефон'), svg('pencil')),
-          tripRow(),
-          el('button.item', {onclick: inviteSheet}, disc('smartphone'), mid('Добавить второй телефон', 'общие траты, платежи и бюджет'), svg('chevron-right')),
-          el('button.item', {onclick: paySetup}, disc('credit-card'), mid('Apple Pay', 'ключ для команды «Ausgabe»'), svg('chevron-right')),
-          el('button.item', {onclick: accessSheet}, disc('shield-check'), mid('Кто подключён', 'телефоны и команды, можно отключить'), svg('chevron-right'))),
-        el('h2', {}, 'Категории'), el('div.mute', {style: 'margin:0 4px'}, 'Нажмите на категорию, чтобы сменить иконку, группу или скрыть её при вводе.'),
+      return [el('div.card', {style: 'margin-top:8px'}, el('button.item', {onclick: () => askWho()}, disc('user-round'), mid(me() || 'Ваше имя', 'этот телефон'), svg('pencil')),
+        el('button.item', {onclick: () => push(() => go('catlist'))}, disc('tag'), mid('Категории', 'иконки, группы, порядок, скрытые'), svg('chevron-right')),
+        el('button.item', {onclick: accessSheet}, disc('smartphone'), mid('Телефоны и Apple Pay', 'подключить, посмотреть, отключить'), svg('chevron-right')))];
+    },
+    catlist() {
+      return [el('div.mute', {style: 'margin:4px 4px 0'}, 'Нажмите на категорию, чтобы сменить иконку, группу или скрыть её при вводе.'),
         Object.keys(GROUPS).map(g => { const l = meta.categories.filter(c => groupOf(c) === g); return l.length > 0 && [el('h2', {}, g), el('div.card', {}, l.map(c => el('button.item', {onclick: () => catSheet(c)}, icon(c), mid(c, isHidden(c) ? 'скрыта при вводе' : null), svg('chevron-right'))))]; }),
         el('div.acts', {}, el('button.btn', {onclick: () => newCategory()}, svg('plus'), 'Новая категория')),
         meta.sorted ? el('div.acts', {}, el('button.btn', {onclick: () => mutate('sortCategories', {names: []}, () => { meta.sorted = false; }, 'Частые категории снова первые')}, 'Расставить по частоте')) : el('p.mute', {style: 'text-align:center'}, 'Чтобы изменить порядок на экране ввода, подержите иконку и перетащите её.')];
@@ -1297,8 +1301,8 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     shown = tab;
     document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (stack[0] || {tab}).tab));
     $('crumb').hidden = !stack.length;
-    if (stack.length) { $('crumb').firstElementChild.replaceChildren(svg('chevron-left'), el('span', {}, nameOf(stack[stack.length - 1]))); $('crumb').children[1].textContent = nameOf({tab, filter, fGroup, planAll}); }
-    document.querySelector('header').hidden = !data || tab === 'add' || tab === 'cats' || (tab === 'plan' && planAll) || (tab === 'list' && !!period);
+    if (stack.length) { $('crumb').firstElementChild.replaceChildren(svg('chevron-left')); $('crumb').firstElementChild.ariaLabel = 'Назад: ' + nameOf(stack[stack.length - 1]); $('crumb').children[1].textContent = nameOf({tab, filter, fGroup, planAll}); }
+    document.querySelector('header').hidden = !data || tab === 'add' || tab === 'cats' || tab === 'catlist' || (tab === 'plan' && planAll) || (tab === 'list' && !!period);
     $('gear').hidden = tab !== 'home' || stack.length > 0;
     const badge = (t, n) => { const d = document.querySelector('nav [data-tab=' + t + '] .dot'); d.hidden = !n; d.textContent = n; };
     badge('plan', data ? data.plan.filter(isDue).length : 0); badge('home', mails().length);
@@ -1318,7 +1322,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   }
   // ---------- Переходы вглубь: «‹ Обзор» возвращает на то же место; жест iPhone «назад» работает через history ----------
   let stack = [], skipPop = 0;
-  const nameOf = x => ({home: 'Обзор', list: x.filter || x.fGroup || 'Траты', plan: x.planAll ? 'Регулярные' : 'Платежи', cats: 'Настройки', budget: 'Бюджет', add: 'Добавить'})[x.tab];
+  const nameOf = x => ({home: 'Обзор', list: x.filter || x.fGroup || 'Траты', plan: x.planAll ? 'Регулярные' : 'Платежи', cats: 'Настройки', catlist: 'Категории', budget: 'Бюджет', add: 'Добавить'})[x.tab];
   const snap = () => ({tab, filter, fWho, fGroup, period, fMonth, listDay, month, query, homeTab, planAll, day, scroll: $('view').scrollTop});
   const slide = x => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches && $('view').animate) $('view').animate([{transform: 'translateX(' + x + 'px)', opacity: .3}, {transform: 'none', opacity: 1}], {duration: 170, easing: 'ease-out'}); };
   function push(next) {
