@@ -356,7 +356,27 @@
     return [...outbox.filter(o => !known.has(o.id)).map(o => ({...o, amount: parseAmount(o.amount), wait: true})).reverse(), ...data.all.map(toRow)];
   }
   const monthRows = m => allRows().filter(r => r.date.slice(0, 7) === m);
-  const total = rows => rows.reduce((s, r) => s + r.amount, 0);
+  // ---------- Копилки ----------
+  // Отложенное учитывается в месяце, когда его отложили. Покупка из копилки уменьшает её остаток и второй раз в расходы не входит.
+  const isDeposit = r => /^(plan|save)-/.test(r.id);
+  const inPot = r => { const p = (meta.pots || {})[r.category]; return !!p && r.date.slice(0, 7) >= p.from; };
+  let potMemo = {};
+  function potState() {
+    const k = potMemo;
+    if (k.all === data.all && k.n === data.all.length && k.out === outbox.length && k.pots === meta.pots) return k;
+    const pots = {}, cover = new Map();
+    Object.entries(meta.pots || {}).forEach(([c, p]) => pots[c] = {...p, left: p.start, put: 0, used: 0, rows: []});
+    if (Object.keys(pots).length) allRows().filter(inPot).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : isDeposit(b) - isDeposit(a)).forEach(r => {
+      const p = pots[r.category]; p.rows.unshift(r);
+      if (isDeposit(r)) { p.put += r.amount; p.left += r.amount; return; }
+      const v = Math.max(0, Math.min(p.left, r.amount)); // чего в копилке не хватило, остаётся обычной тратой
+      if (v) { cover.set(r.id, v); p.left -= v; p.used += v; }
+    });
+    return potMemo = {all: data.all, n: data.all.length, out: outbox.length, pots: meta.pots, by: pots, cover};
+  }
+  const fromPot = r => data ? potState().cover.get(r.id) || 0 : 0;
+  const cost = r => r.amount - fromPot(r); // сколько трата стоит этому месяцу
+  const total = rows => rows.reduce((s, r) => s + cost(r), 0);
 
   // Сверка с таблицей в фоне
   function refresh() {
@@ -365,7 +385,7 @@
       if (n !== seq || pending) return;
       loadError = ''; synced = Date.now();
       data = {all: d.all, plan: d.plan, mail: d.mail || [], income: d.income || []};
-      meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}, sorted: !!d.sorted, budgetRows: d.budgetRows || [], hidden: d.hidden || [], owner: d.owner || ''};
+      meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}, sorted: !!d.sorted, budgetRows: d.budgetRows || [], hidden: d.hidden || [], owner: d.owner || '', pots: d.pots || {}};
       save(); render();
     }, e => { if (n === seq) { loadError = errText(e); render(); } });
   }
@@ -399,7 +419,7 @@
   const isPart = r => /^(plan|fix)-.*#\d+$/.test(r.id);
   const count = rows => new Set(rows.map(r => baseId(r.id))).size; // разделённый платёж = одна трата
   function rowItem(r) {
-    const title = r.merchant || r.category, sub = [several() && r.who, r.merchant && r.category, isPart(r) ? 'часть платежа' : r.comment !== title && r.comment, r.wait && 'отправляется'].filter(Boolean).join(', ');
+    const title = r.merchant || r.category, sub = [several() && r.who, r.merchant && r.category, inPot(r) && isDeposit(r) ? 'отложено' : fromPot(r) ? 'из копилки' + (cost(r) > .005 ? ' ' + round(fromPot(r)) : '') : '', isPart(r) ? 'часть платежа' : r.comment !== title && !String(r.id).startsWith('save-') && r.comment, r.wait && 'отправляется'].filter(Boolean).join(', ');
     return el('button.item', {onclick: () => r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : editSheet(r)}, icon(r.category), mid(title, sub), el('span.sum', {}, eur(r.amount)));
   }
   // Раскрывающаяся строка: одинаково работает на всех экранах
@@ -562,7 +582,7 @@
   function fixedPlan(m) {
     const now = {}, usual = {}, add = (o, c, v) => o[c] = (o[c] || 0) + v, parts = p => split(p) ? p.parts : [p];
     occurrences(m).forEach(o => parts(o.p).forEach(x => add(now, x.category, x.amount)));
-    monthRows(m).forEach(r => { if (/^(plan|fix)-/.test(r.id)) add(now, r.category, r.amount); });
+    monthRows(m).forEach(r => { if (/^(plan|fix)-/.test(r.id) || inPot(r)) add(now, r.category, cost(r)); });
     data.plan.filter(p => p.every === 1).forEach(p => parts(p).forEach(x => add(usual, x.category, x.amount)));
     const out = {};
     Object.entries({...usual, ...now}).forEach(([c, v]) => { if (v > 0 && covers(v, budgetOf(c, m))) out[c] = v; });
@@ -580,7 +600,8 @@
   function acceptMail(m) {
     if (!parseAmount(m.amount)) { mailSheet(m); return toast('Сумма не найдена, введите её'); }
     if (!me()) return askWho(() => acceptMail(m));
-    mutate('mailAccept', {...m, amount: String(m.amount)}, () => { data.all.unshift([m.date, parseAmount(m.amount), m.category, m.merchant, m.comment, 'mail-' + m.id, me()]); drop(m); }, 'Добавлено в ' + m.category);
+    const who = m.who || me();
+    mutate('mailAccept', {...m, who, amount: String(m.amount)}, () => { data.all.unshift([m.date, parseAmount(m.amount), m.category, m.merchant, m.comment, 'mail-' + m.id, who]); drop(m); }, 'Добавлено в ' + m.category);
   }
   function mailSheet(m) {
     const amount = amountInput(m.amount), cat = picker(m.category);
@@ -589,14 +610,14 @@
       el('button.btn.bad', {onclick: () => { close(); rejectMail(m); }}, 'Не добавлять'),
       el('button.btn.main', {onclick: () => {
         if (!parseAmount(amount.value)) return toast('Введите сумму');
-        close(); acceptMail({id: m.id, amount: parseAmount(amount.value), category: cat.value, merchant: merchant.value, comment: comment.value, date: date.value || m.date});
+        close(); acceptMail({id: m.id, who: m.who, amount: parseAmount(amount.value), category: cat.value, merchant: merchant.value, comment: comment.value, date: date.value || m.date});
       }}, 'Добавить')]);
   }
   function mailCard() {
     return el('div.card', {}, mails().map(m => {
       const s = similar(m);
       return el('div.due', {},
-        el('button.item', {onclick: () => mailSheet(m)}, icon(m.category), mid(m.merchant, m.category + ', ' + dayTitle(m.date).toLowerCase() + (m.comment ? ', ' + m.comment : '')), el('span.sum', {}, m.amount ? eur(m.amount) : '?')),
+        el('button.item', {onclick: () => mailSheet(m)}, icon(m.category), mid(m.merchant, (several() && m.who ? m.who + ', ' : '') + m.category + ', ' + dayTitle(m.date).toLowerCase() + (m.comment ? ', ' + m.comment : '')), el('span.sum', {}, m.amount ? eur(m.amount) : '?')),
         s && el('div.mute', {style: 'margin-top:8px;color:var(--due)'}, 'Похоже, уже записано: ' + (s[3] || s[2]) + ', ' + eur(s[1])),
         el('div.acts', {},
           el('button.btn', {onclick: () => rejectMail(m)}, 'Не добавлять'),
@@ -626,7 +647,8 @@
       outbox.push(o); store.set('outbox', outbox);
       amount.value = comment.value = ''; date.value = today(); cat.touched = false; cat.fold(); cat.order(); cat.set(''); cat.box.scrollTop = 0; show();
       if (document.activeElement) document.activeElement.blur();
-      const b = budgetOf(o.category);
+      const b = budgetOf(o.category), pot = data && inPot(o) && potState().by[o.category];
+      if (pot) { toast(o.category + ', ' + eur(parseAmount(o.amount)) + '. В копилке осталось ' + round(pot.left)); flush(); return render(); }
       toast((b ? '' : 'Записано: ') + o.category + ', ' + eur(parseAmount(o.amount)) + (b && data && o.date.slice(0, 7) === today().slice(0, 7) ? '. Бюджет: ' + leftText(b, spent(o.category, o.date.slice(0, 7))) : ''));
       flush(); render();
     };
@@ -669,7 +691,7 @@
   const ratio = (v, b) => el('span', {}, Math.round(v).toLocaleString('de-DE'), el('span.mute2', {}, ' / ' + round(b)));
   // Повседневное за месяц: общий бюджет минус все непостоянные траты, в том числе из категорий без бюджета
   function everyday(rows) {
-    const v = {}; rows.forEach(r => v[r.category] = (v[r.category] || 0) + r.amount);
+    const v = {}; rows.forEach(r => v[r.category] = (v[r.category] || 0) + cost(r));
     const fix = fixedPlan(month), B = c => goal(c, month, fix), V = c => v[c] || 0, sum = (l, f) => l.reduce((s, c) => s + f(c), 0);
     const have = budgeted(month).filter(c => !fix[c]), rest = Object.keys(v).filter(c => !fix[c] && !B(c)), fixed = Object.keys(fix), plan = sum(have, B);
     return {v, fix, B, V, sum, have, rest, fixed, plan, left: plan - sum(have, V) - sum(rest, V)};
@@ -695,8 +717,8 @@
   // Бюджеты по прошлым тратам: список с готовыми суммами, сохраняется весь сразу
   function suggestions() {
     const m = month, here = today().slice(0, 7), base = m > here ? here : m, a3 = usualSpend(m), a12 = {}, fix = fixedPlan(m);
-    allRows().forEach(r => { const k = r.date.slice(0, 7); if (k < base && k >= shift(base, -12)) a12[r.category] = (a12[r.category] || 0) + r.amount / 12; });
-    return meta.categories.filter(c => !fix[c] && !isHidden(c)).map(c => ({c, b: budgetOf(c, m), a3: a3[c] || 0, a12: a12[c] || 0}))
+    allRows().forEach(r => { const k = r.date.slice(0, 7); if (k < base && k >= shift(base, -12)) a12[r.category] = (a12[r.category] || 0) + cost(r) / 12; });
+    return meta.categories.filter(c => !fix[c] && !isHidden(c) && !(meta.pots || {})[c]).map(c => ({c, b: budgetOf(c, m), a3: a3[c] || 0, a12: a12[c] || 0}))
       .filter(x => x.b ? x.a3 > x.b * 1.1 : x.a3 >= 10).sort((x, y) => y.a3 - x.a3);
   }
   function suggestSheet() {
@@ -741,7 +763,7 @@
     putLimits(c, out, c + ': ' + sum + ' ' + since(m));
   }
   // Бюджет: сумма и срок действия, который выбирается кнопкой сохранения
-  const usualSpend = m => { const avg = {}, here = today().slice(0, 7); [1, 2, 3].forEach(n => monthRows(shift(m > here ? here : m, -n)).forEach(r => avg[r.category] = (avg[r.category] || 0) + r.amount / 3)); return avg; };
+  const usualSpend = m => { const avg = {}, here = today().slice(0, 7); [1, 2, 3].forEach(n => monthRows(shift(m > here ? here : m, -n)).forEach(r => avg[r.category] = (avg[r.category] || 0) + cost(r) / 3)); return avg; };
   function fixedSheet(c, avg, x, plan) {
     const list = data.plan.filter(p => split(p) ? p.parts.some(y => y.category === c) : p.category === c), part = p => split(p) ? total(p.parts.filter(y => y.category === c)) : p.amount;
     sheet(c, [el('div.big', {}, eur(plan)), el('p.mute', {style: 'text-align:center;margin:0 0 14px'}, 'Сумма ' + during(month) + ' берётся из «Платежей»' + (month <= today().slice(0, 7) ? ', потрачено ' + round(x) : '')),
@@ -821,17 +843,62 @@
     if (!list.length) return incomeForm(m);
     sheet('Доход, ' + monthTitle(m).toLowerCase(), [
       el('div.card', {}, list.map(x => el('button.item', {onclick: () => incomeForm(m, x)}, el('span.ic', {}, svg('wallet')), mid(x.name || 'Доход', x.only ? 'только этот месяц' : 'каждый месяц' + (x.from === m ? ', начиная с этого' : '')), el('span.sum', {}, eur(x.amount)), svg('pencil')))),
-      el('p.mute', {}, m > today().slice(0, 7) ? 'Месяц ещё не начался.' : 'Доход ' + eur(got) + ', расходы ' + eur(out - wait) + (wait ? ', ещё платежи ' + eur(wait) : '') + '. ' + (got < out ? 'Потрачено больше на ' : m === today().slice(0, 7) ? 'Пока осталось ' : 'Отложено ') + eur(Math.abs(got - out)) + '.')
+      el('p.mute', {}, m > today().slice(0, 7) ? 'Месяц ещё не начался.' : 'Доход ' + eur(got) + ', расходы ' + eur(out - wait) + (wait ? ', ещё платежи ' + eur(wait) : '') + '. ' + (got < out ? 'Потрачено больше на ' : m === today().slice(0, 7) ? 'Пока осталось ' : 'Осталось ') + eur(Math.abs(got - out)) + '.')
     ], [el('button.btn.main', {onclick: () => incomeForm(m)}, svg('plus'), 'Добавить ещё доход')]);
+  }
+  const potText = p => 'собрано ' + round(p.start + p.put) + ', потрачено ' + round(p.used);
+  function potRow(c, title) {
+    const p = potState().by[c], all = p.start + p.put, fill = el('i'), bar = el('div.bar', {}, fill), text = mid(title || c, 'из ' + round(all) + ', потрачено ' + round(p.used));
+    fill.style.width = (all ? p.left / all * 100 : 0) + '%'; bar.style.setProperty('--c', 'var(--accent)'); text.append(bar);
+    return el('button.item', {onclick: () => potSheet(c)}, title ? disc('piggy-bank') : icon(c), text, el('span.sum', {}, round(p.left)), svg('chevron-right'));
+  }
+  const potCard = c => (meta.pots || {})[c] && el('div.card', {style: 'margin-bottom:12px'}, potRow(c, 'В копилке'));
+  function potsCard() {
+    const by = potState().by, list = Object.keys(by).sort((a, b) => by[b].left - by[a].left);
+    return [el('h2', {}, 'Копилки', list.length > 1 && el('span', {}, round(list.reduce((s, c) => s + by[c].left, 0)))), el('div.card', {}, list.map(c => potRow(c)),
+      el('button.item', {onclick: choosePot}, el('span.ic', {style: 'color:var(--accent)'}, svg('plus')), mid('Новая копилка', list.length ? null : 'видно, сколько уже отложено и потрачено')))];
+  }
+  function choosePot() {
+    const plan = c => data.plan.find(p => p.every && !split(p) && p.category === c), list = meta.categories.filter(c => !(meta.pots || {})[c] && !isHidden(c)).sort((a, b) => !!plan(b) - !!plan(a));
+    sheet('На что откладываете?', [el('div.card', {}, list.map(c => el('button.item', {onclick: () => potForm(c)}, icon(c), mid(c, plan(c) ? 'платёж ' + round(plan(c).amount) + ', ' + everyText(plan(c)).toLowerCase() : null), svg('chevron-right')))), ], []);
+  }
+  function potForm(c) {
+    const old = (meta.pots || {})[c], from = old ? old.from : today().slice(0, 7), amount = amountInput(old && old.start);
+    const put = (p, text, undo) => mutate('setPot', {name: c, from: p ? p.from : '', start: p ? p.start : 0}, () => { const l = {...(meta.pots || {})}; if (p) l[c] = p; else delete l[c]; meta.pots = l; }, text, undo);
+    sheet((old ? 'Копилка: ' : 'Новая копилка: ') + c, [el('p.mute', {style: 'text-align:center;margin:0'}, 'Сколько уже было отложено до 1 ' + GEN[from.slice(5) - 1] + ' ' + from.slice(0, 4) + '?'), amount,
+      el('p.mute', {style: 'margin:8px 4px'}, 'Платежи «' + c + '» ' + since(from) + ' пополняют копилку. Обычные траты в этой категории берутся из неё и не входят в расходы месяца второй раз.')], [
+      old && el('button.btn.bad', {onclick: () => { close(); put(null, 'Копилка убрана, траты остались', () => put(old, 'Копилка возвращена')); }}, 'Убрать копилку'),
+      el('button.btn.main', {onclick: () => { close(); put({from, start: Math.max(0, parseAmount(amount.value))}, old ? 'Сохранено' : 'Копилка создана', () => put(old || null, 'Как было')); }}, 'Сохранить')].filter(Boolean));
+    amount.focus();
+  }
+  function potSheet(c) {
+    const p = potState().by[c], regular = data.plan.some(x => x.every && (split(x) ? x.parts.some(y => y.category === c) : x.category === c));
+    const line = (a, b, v) => el('div.item', {style: 'min-height:50px'}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)));
+    sheet('Копилка: ' + c, [el('div.big', {}, eur(p.left)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, potText(p)),
+      el('div.card', {}, p.rows.slice(0, 40).map(r => line(isDeposit(r) ? 'Отложено' : r.comment || r.merchant || 'Потрачено', shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
+        el('button.item', {onclick: () => potForm(c)}, mid('Было раньше', 'до 1 ' + GEN[p.from.slice(5) - 1] + ' ' + p.from.slice(0, 4)), el('span.sum', {}, round(p.start)), svg('pencil'))),
+      !regular && el('p.mute', {style: 'margin:12px 4px'}, 'Чтобы откладывать каждый месяц, добавьте в «Платежах» платёж с категорией «' + c + '».')].filter(Boolean), [
+      el('button.btn', {onclick: () => putAside(c)}, svg('plus'), 'Отложить ещё'),
+      el('button.btn.main', {onclick: () => { close(); openTab('add'); entry.preset(c); entry.focus(); }}, 'Потратить')]);
+  }
+  function putAside(c) {
+    if (!me()) return askWho(() => putAside(c));
+    const amount = amountInput();
+    sheet('Отложить: ' + c, [amount, el('p.mute', {style: 'text-align:center'}, 'Сумма войдёт в расходы этого месяца и пополнит копилку.')], [el('button.btn.main', {onclick: () => {
+      const v = parseAmount(amount.value), id = 'save-' + uid();
+      if (!(v > 0)) { toast('Введите сумму'); return amount.focus(); }
+      close(); mutate('add', {id, date: today(), amount: String(v), category: c, merchant: '', comment: 'Отложено'}, () => data.all.unshift([today(), v, c, '', 'Отложено', id, me()]), 'Отложено ' + eur(v), () => mutate('delete', {id}, () => { data.all = data.all.filter(x => x[5] !== id); }, 'Как было'));
+    }}, 'Отложить')]);
+    amount.focus();
   }
   function saveView() {
     const y = month.slice(0, 4), now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()).slice(0, 7), spend = {}, got = {};
-    data.all.length && allRows().forEach(r => { const m = r.date.slice(0, 7); spend[m] = (spend[m] || 0) + r.amount; });
+    data.all.length && allRows().forEach(r => { const m = r.date.slice(0, 7); spend[m] = (spend[m] || 0) + cost(r); });
     const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(m => m >= first && m <= now);
     ms.forEach(m => got[m] = total(incomes(m)));
     const later = y > now.slice(0, 4) ? total(incomes(y + '-01')) : 0, known = ms.filter(m => got[m]), full = known.filter(m => m < now), live = known.includes(now) ? got[now] - (spend[now] || 0) : null;
     const inc = full.reduce((s, m) => s + got[m], 0), exp = full.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp;
-    return [full.length ? [el('div.mute', {style: 'margin-top:4px'}, (saved < 0 ? 'Потрачено больше дохода за ' : 'Отложено за ') + plural(full.length, 'завершённый месяц', 'завершённых месяца', 'завершённых месяцев') + ' ' + y), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
+    return [potsCard(), el('h2', {style: 'margin-top:26px'}, 'Остаток от дохода'), full.length ? [el('div.mute', {style: 'margin-top:4px'}, (saved < 0 ? 'Потрачено больше дохода за ' : 'Осталось от дохода за ') + plural(full.length, 'завершённый месяц', 'завершённых месяца', 'завершённых месяцев') + ' ' + y), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
         el('div.mute', {}, 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '')), full.length > 1 && el('div.mute', {}, 'в среднем ' + signed(saved / full.length) + ' в месяц')]
       : [el('p.total.word', {style: 'margin-top:8px'}, 'Итогов пока нет'), el('div.mute', {}, live != null ? 'Первый появится ' + shortDay(shift(now, 1) + '-01') + ', когда закончится ' + inMonth(now) : later ? 'Год ещё не начался. Доход ' + round(later) + ' в месяц перенесётся сам' : 'Внесите доход за месяц, расходы вычтутся сами')],
       el('div.acts', {}, el(known.length ? 'button.btn' : 'button.btn.main', {onclick: () => incomeForm(y === now.slice(0, 4) ? now : ms[ms.length - 1] || y + '-01')}, svg('plus'), 'Внести доход')),
@@ -876,9 +943,9 @@
   function periodSummary(rows, all) { // сумма, среднее, столбики по месяцам, разбивка по категориям
     const now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()), a = (period.from > first ? period.from : first).slice(0, 7), z = period.to.slice(0, 7) < now ? period.to.slice(0, 7) : now, ms = [], sums = {}, by = {};
     for (let m = a; m <= z; m = shift(m, 1)) ms.push(m);
-    all.forEach(r => { const m = r.date.slice(0, 7); sums[m] = (sums[m] || 0) + r.amount; if (!ms.includes(m)) ms.push(m); });
+    all.forEach(r => { const m = r.date.slice(0, 7); sums[m] = (sums[m] || 0) + cost(r); if (!ms.includes(m)) ms.push(m); });
     ms.sort();
-    rows.forEach(r => by[r.category] = (by[r.category] || 0) + r.amount);
+    rows.forEach(r => by[r.category] = (by[r.category] || 0) + cost(r));
     const top = Math.max(1, ...ms.map(m => sums[m] || 0)), sum = total(rows), split = Object.entries(by).sort((x, y) => y[1] - x[1]), max = Math.max(1, ...split.map(x => x[1]));
     const bars = el(ms.length > 12 ? 'div.months.many' : 'div.months.few', {}, ms.map((m, i) => {
       const v = sums[m] || 0, bar = el('i'); bar.style.height = Math.max(0, v / top * 70) + 'px';
@@ -895,8 +962,8 @@
 
   function groupList(rows, sum) {
     const groups = {}, before = {};
-    rows.forEach(r => { const g = groups[groupOf(r.category)] = groups[groupOf(r.category)] || {sum: 0, cats: {}}; g.sum += r.amount; g.cats[r.category] = (g.cats[r.category] || 0) + r.amount; });
-    [1, 2, 3].forEach(n => monthRows(shift(month, -n)).forEach(r => { const g = groupOf(r.category); before[g] = (before[g] || 0) + r.amount / 3; }));
+    rows.forEach(r => { const g = groups[groupOf(r.category)] = groups[groupOf(r.category)] || {sum: 0, cats: {}}; g.sum += cost(r); g.cats[r.category] = (g.cats[r.category] || 0) + cost(r); });
+    [1, 2, 3].forEach(n => monthRows(shift(month, -n)).forEach(r => { const g = groupOf(r.category); before[g] = (before[g] || 0) + cost(r) / 3; }));
     const list = Object.entries(groups).sort((a, b) => b[1].sum - a[1].sum), max = Math.max(1, ...list.map(g => g[1].sum));
     if (!list.length) return el('div.card.empty', {style: 'margin-top:14px'}, 'В этом месяце трат нет. Запишите первую кнопкой «плюс».');
     return el('div.card', {style: 'margin-top:10px'}, list.map(([g, x]) => {
@@ -916,7 +983,7 @@
       const e = everyday(rows), ahead = month > here, used = ahead ? Math.max(sum, e.plan + e.sum(e.fixed, e.B)) : sum, wait = comingUp(month), left = got - used - wait, share = got ? Math.min(100, used / got * 100) : 0;
       const fill = el('i'), next = wait > 0 && el('i.next'), part = (t, v, cls) => el('span', {className: cls || ''}, el('small', {}, t), el('b', {}, round(v))); fill.style.width = share + '%'; if (next) next.style.width = Math.min(100 - share, wait / got * 100) + '%';
       const head = el('button.flow' + (got && left < 0 ? '.over' : got && left < got * .1 ? '.near' : ''), {onclick: () => incomeSheet(month)},
-        el('span.ends', {}, part(ahead ? 'Запланировано' : 'Потрачено', used), got > 0 && part(left < 0 ? 'Больше дохода на' : ahead ? 'Свободно' : month === here ? 'Осталось' : 'Отложено', Math.abs(left), 'rest')),
+        el('span.ends', {}, part(ahead ? 'Запланировано' : 'Потрачено', used), got > 0 && part(left < 0 ? 'Больше дохода на' : ahead ? 'Свободно' : 'Осталось', Math.abs(left), 'rest')),
         got > 0 && el('span.tube' + (share < 1 ? '.none' : '') + (left < 0 || share > 99 ? '.full' : left < got * .01 ? '.end' : ''), {}, fill, next),
         el('span.foot2', {}, got ? [wait > 0 ? el('span', {}, el('i.key'), 'ещё платежи ' + round(wait)) : el('span', {}, Math.round(used / got * 100) + ' % дохода'), el('span', {}, 'Доход ' + round(got), svg('chevron-right'))] : el('span', {}, 'Внести доход за ' + inMonth(month), svg('chevron-right'))));
       const end = shift(month, 2) <= here ? shift(month, 2) : month > here ? month : here;
@@ -936,7 +1003,7 @@
       const input = field({type: 'search', enterKeyHint: 'search', placeholder: 'Поиск по всем тратам', value: query, autocomplete: 'off', oninput: () => { query = input.value; draw(); }, onkeydown: e => { if (e.key === 'Enter') input.blur(); }});
       const clear = el('button', {ariaLabel: 'Очистить поиск', onclick: () => { query = input.value = ''; draw(); input.focus(); }}, svg('x'));
       const all = allRows(), fit = r => (!filter || r.category === filter) && (!fGroup || groupOf(r.category) === fGroup) && (!fWho || r.who === fWho) && (!period || (r.date >= period.from && r.date <= period.to));
-      const budget = filter && !period && budgetCard(filter);
+      const budget = filter && !period && ((meta.pots || {})[filter] ? potCard(filter) : budgetCard(filter));
       const head = el('div'), funnel = el('button.funnel', {ariaLabel: 'Фильтр', onclick: () => { input.blur(); filterSheet(); }}, svg('sliders-horizontal'));
       funnel.classList.toggle('on', !!(period || fGroup || filter || fWho));
       // Полоска дней месяца: точка = в этот день есть траты
@@ -955,6 +1022,7 @@
         rows.forEach(r => sums[r.date] = (sums[r.date] || 0) + r.amount);
         show.forEach(r => (by[r.date] = by[r.date] || []).push(r));
         note.textContent = plural(count(rows), 'трата', 'траты', 'трат') + ' на ' + eur(total(rows)) + (q.length ? ' за всё время' : listDay ? ' за ' + shortDay(listDay) : ' за месяц');
+        const saved = rows.reduce((s, r) => s + fromPot(r), 0); if (saved) note.textContent += ', ещё ' + eur(saved) + ' из копилки';
         const year = d => (q.length || period) && d.slice(0, 4) !== today().slice(0, 4) ? ' ' + d.slice(0, 4) : '';
         box.replaceChildren(
           ...Object.keys(by).sort().reverse().flatMap(d => [el('h2', {}, dayTitle(d) + year(d), el('span', {}, eur(sums[d]))), el('div.card', {}, rowList(by[d]))]),
