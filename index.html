@@ -1583,7 +1583,8 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   $('next').onclick = () => { goMonth(1); };
   $('month').onchange = () => { if ($('month').value) { month = $('month').value; day = listDay = ''; render(true); } };
   const fit = () => {
-    const d = screen.height - innerHeight, short = navigator.standalone === true && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth && d >= 20 && d < 100;
+    // только если страница начинается от верха экрана: тогда отступ под строку состояния больше нуля
+    const d = screen.height - innerHeight, top = parseFloat(getComputedStyle($('app')).paddingTop) || 0, short = top >= 20 && navigator.standalone === true && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth && d >= 20 && d < 100;
     document.documentElement.classList.toggle('short', short);
     document.documentElement.style.setProperty('--full', screen.height + 'px'); if (short) scrollTo(0, 0);
   };
