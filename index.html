@@ -39,7 +39,7 @@
   h2.late{color:var(--bad)} h2.now{color:var(--due)} h2.done{color:var(--ok)}
   .card{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 4px;min-height:58px}
-  .item+.item,.row+.row,.due+.due,.grp+.grp{border-top:1px solid var(--line)}
+  .item+.item,.row+.row,.due+.due,.grp+.grp,.item+.grp,.grp+.item{border-top:1px solid var(--line)}
   .ic{flex:none;width:34px;height:38px;display:grid;place-items:center}
   .ic svg.i{width:28px;height:28px}
   .mid{flex:1;min-width:0}
@@ -72,10 +72,7 @@
   .field{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 14px;margin:0 0 10px;-webkit-appearance:none;appearance:none}
   .field::placeholder{color:var(--mute)}
   .search{position:relative}.search svg{position:absolute;left:13px;top:13px;color:var(--mute)}.search .field{padding:0 44px}.search button{position:absolute;right:0;top:0;width:44px;height:48px}.search button svg{left:11px}.search input::-webkit-search-cancel-button{display:none}
-  .swipe{position:relative;overflow:hidden;touch-action:pan-y}.swipe+.swipe,.swipe+.item,.item+.swipe,.swipe+.row{border-top:1px solid var(--line)}.swipe.back>:last-child,.swipe.back .act{transition:transform .18s,width .18s}
-  .act{position:absolute;top:0;bottom:0;width:0;overflow:hidden;display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px;white-space:nowrap;opacity:.65}.act.go{opacity:1}.act svg{margin:0 0 0 16px}
-  .act.left{right:0}.act.right{left:0}.act.bad{background:#c8483d;color:#fff}.act.ok{background:var(--ok);color:var(--on)}.act.skip{background:#5d7580;color:#fff}
-  .cal{touch-action:pan-y}#sheetHead{touch-action:none}#view{touch-action:pan-y}
+  #sheetHead{touch-action:none}#view{touch-action:pan-y}
   .find{display:flex;gap:8px}.find .search{flex:1;min-width:0}.funnel{flex:none;width:48px;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);display:grid;place-items:center}.funnel.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
   .chip+.chip{margin-left:8px}
   .months.few{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.months.many{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.months.many button{flex:0 0 38px}
@@ -102,25 +99,24 @@
   .opts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
   .opts button{min-height:42px;padding:0 14px;border-radius:21px;background:var(--soft);font-size:15px}
   .opts .on{background:var(--accent);color:var(--on);font-weight:600}
-  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin:8px 0 12px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:12px;padding:3px;margin:8px 0 12px}
   .seg button{min-height:38px;border-radius:10px;color:var(--mute);font-weight:600;font-size:15px}
   .seg .on{background:var(--raise);color:var(--ink)}
-  .cal{display:grid;grid-template-columns:repeat(7,1fr);margin:14px 0 0;text-align:center;font-variant-numeric:tabular-nums}
-  .cal small{color:var(--mute);font-size:12px;padding-bottom:4px}
-  .cal button{height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px}
-  .cal button.today b{color:var(--accent)} .cal button b{font-weight:500} .cal button.today b{font-weight:750}
-  .cal button.on{background:var(--raise)}
-  .cal u{display:flex;gap:3px;height:6px;text-decoration:none}
-  .cal i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
-  .cal i.late{background:var(--bad)}.cal i.now{background:var(--due)}.cal i.done{background:var(--ok)}
+  .strip .late i{background:var(--bad)}.strip .now i{background:var(--due)}.strip .next i{background:var(--ink)}.strip .done i{background:var(--ok)}
   .row{display:flex;align-items:center}
   .row .item{flex:1;min-width:0;padding-right:4px}
   .row .mid .late{color:var(--bad)}.row .mid .now{color:var(--due)}
   .tick{width:48px;height:58px;flex:none;display:grid;place-items:center}
   .tick span{width:32px;height:32px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;color:var(--mute)}
   .tick svg.i{width:18px;height:18px;stroke-width:2.6}
-  .tick:active span,.tick.done span{background:var(--ok);border-color:var(--ok);color:#0b2117}
-  .paid .item{opacity:.72}
+  .tick:active span{background:var(--ok);border-color:var(--ok);color:#0b2117}
+  .ok-ic{color:var(--ok)}.ok-ic svg.i{width:20px;height:20px;stroke-width:2.4}
+  .total.word{font-size:36px;display:flex;align-items:center;gap:10px}.total.word svg{color:var(--ok);width:30px;height:30px;stroke-width:2.2}
+  .fold{margin-top:22px}.tight .btn{font-size:15px;white-space:nowrap;padding:0 6px}.tight .btn.main{flex:1.2}
+  .tick span svg{visibility:hidden}.tick:active span svg{visibility:visible}
+  .grp .rings{padding:4px 0 16px}.grp .sub .row+.row,.grp .sub .item+.item{border-top:1px solid var(--line)}.sub.wide .item{padding:9px 4px;min-height:58px}.sub.wide .ic{width:34px}.sub.wide .ic svg.i{width:28px;height:28px}
+  .lead{display:flex;align-items:center;gap:4px;min-height:44px;color:var(--mute);font-size:15px;text-align:left;width:100%}.lead b{color:var(--ink);font-weight:600}.lead .over b{color:var(--bad)}.lead svg.i{width:18px;height:18px;color:var(--accent)}
+  .mid.lim{align-self:center}.sum .mute2{color:var(--mute)}
   nav{display:grid;grid-template-columns:repeat(5,1fr);background:rgba(8,18,24,.45);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
   nav button{display:grid;justify-items:center;gap:3px;font-size:12px;color:var(--mute);min-height:50px;align-content:center;position:relative}
   nav button.on{color:var(--accent);font-weight:600}
@@ -150,23 +146,17 @@
   main.entry{display:flex;flex-direction:column;overflow:hidden;padding:4px 12px 8px}
   .big{font:700 58px/1.1 var(--num);font-variant-numeric:tabular-nums;text-align:center;padding:10px 0 8px;white-space:nowrap}
   .big.zero{color:var(--mute)}
-  main.entry .grid{flex:1;min-height:0;overflow-y:auto;align-content:start;margin:0;padding:2px}
+  main.entry .grid{flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start;margin:0;padding:2px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0}
   .two .field{margin:0;min-height:44px}
   main.entry .amount{font-size:60px;padding:6px 4px;flex:none}
+  main.entry .foot{margin-top:auto}
   .foot{display:grid;grid-template-columns:auto 1fr;gap:8px}
   .day{position:relative;margin:0;min-height:52px;padding:0 16px;border-radius:12px;background:var(--raise);color:var(--accent);font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
   .day input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
   .foot .btn{min-height:52px}
   .kb nav{display:none}.kb #app main.entry{padding-bottom:8px}
   h2 button{color:var(--accent);font-weight:600;padding:12px;margin:-12px}
-  .lim2{display:flex;align-items:center;gap:4px}.lim2 .item{flex:1;min-width:0}
-  .lim2+.lim2{border-top:1px solid var(--line)}
-  .lim2 label{margin:0;display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 10px;height:44px;color:var(--ink);font:700 20px/1 var(--num)}
-  .lim2 label:focus-within{border-color:var(--accent)}
-  .lim2 input{width:62px;border:0;background:none;text-align:right;outline:none;font:inherit;height:42px;padding:0}
-  .lim2 input::placeholder{color:var(--mute)}
-  .lim2 .rm{width:36px;height:48px;display:grid;place-items:center;color:var(--mute);flex:none}
   #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#eef6f4;color:#10242b;padding:0 18px;min-height:46px;border-radius:12px;font-size:15px;z-index:9;width:max-content;max-width:92%;display:flex;align-items:center;gap:16px}
   #toast button{color:#0a6b4c;font-weight:700;min-height:46px}
   .entering #toast,.kb #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
@@ -234,7 +224,7 @@
 <script>
   const KEY = '';
   // Иконки Lucide (lucide.dev), лицензия ISC, Copyright (c) Lucide Icons and Contributors
-  const IC = {"baby": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>", "beer": "<path d=\"M17 11h1a3 3 0 0 1 0 6h-1\"/><path d=\"M9 12v6\"/><path d=\"M13 12v6\"/><path d=\"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5\"/><path d=\"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"/>", "bike": "<path d=\"M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17\"/><circle cx=\"16\" cy=\"5\" r=\"1\" fill=\"currentColor\"/><circle cx=\"18.5\" cy=\"17.5\" r=\"3.5\"/><circle cx=\"5.5\" cy=\"17.5\" r=\"3.5\"/>", "blocks": "<path d=\"M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2\"/><rect x=\"14\" y=\"2\" width=\"8\" height=\"8\" rx=\"1\"/>", "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "bot": "<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "calendar-check": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/>", "calendar-days": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>", "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>", "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>", "card-sim": "<path d=\"M12 14v4\"/><path d=\"M14.172 2a2 2 0 0 1 1.414.586l3.828 3.828A2 2 0 0 1 20 7.828V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z\"/><path d=\"M8 14h8\"/><rect x=\"8\" y=\"10\" width=\"8\" height=\"8\" rx=\"2\"/>", "cat": "<path d=\"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5\"/><path d=\"M8 14v.5\"/><path d=\"M16 14v.5\"/><path d=\"M11.25 16.25h1.5L12 17z\"/>", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "circle-parking": "<path d=\"M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>", "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>", "credit-card": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"/><path d=\"M3 12a9 3 0 0 0 18 0\"/>", "dog": "<path d=\"M11.25 16.25h1.5L12 17z\"/><path d=\"M16 14v.5\"/><path d=\"M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309\"/><path d=\"M8 14v.5\"/><path d=\"M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5\"/>", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 3v18\"/><path d=\"M3 7.5h4\"/><path d=\"M3 12h18\"/><path d=\"M3 16.5h4\"/><path d=\"M17 3v18\"/><path d=\"M17 7.5h4\"/><path d=\"M17 16.5h4\"/>", "flower-2": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v12\"/><path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\"/><path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\"/>", "footprints": "<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>", "fuel": "<path d=\"M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5\"/><path d=\"M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16\"/><path d=\"M2 21h13\"/><path d=\"M3 9h11\"/>", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/><line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/><line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/><line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "glasses": "<circle cx=\"6\" cy=\"15\" r=\"4\"/><circle cx=\"18\" cy=\"15\" r=\"4\"/><path d=\"M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M2.5 13 5 7c.7-1.3 1.4-2 3-2\"/><path d=\"M21.5 13 19 7c-.7-1.3-1.5-2-3-2\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "hammer": "<path d=\"m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9\"/><path d=\"m18 15 4-4\"/><path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>", "hand-heart": "<path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/>", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>", "heart-handshake": "<path d=\"M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>", "laptop": "<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"/><path d=\"M20.054 15.987H3.946\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "list": "<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>", "mars": "<path d=\"M16 3h5v5\"/><path d=\"m21 3-6.75 6.75\"/><circle cx=\"10\" cy=\"14\" r=\"6\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "piggy-bank": "<path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\"/><path d=\"M16 10h.01\"/><path d=\"M2 8v1a2 2 0 0 0 2 2h1\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/><path d=\"m8.5 8.5 7 7\"/>", "pizza": "<path d=\"m12 14-1 1\"/><path d=\"m13.75 18.25-1.25 1.42\"/><path d=\"M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12\"/><path d=\"M18.8 9.3a1 1 0 0 0 2.1 7.7\"/><path d=\"M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z\"/>", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\"/>", "plug": "<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "receipt": "<path d=\"M12 17V7\"/><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "shirt": "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\"/>", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\"/><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\"/><circle cx=\"18\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>", "skip-forward": "<path d=\"M21 4v16\"/><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"/>", "sliders-horizontal": "<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "soap-dispenser-droplet": "<path d=\"M10.5 2v4\"/><path d=\"M14 2H7a2 2 0 0 0-2 2\"/><path d=\"M19.29 14.76A6.67 6.67 0 0 1 17 11a6.6 6.6 0 0 1-2.29 3.76c-1.15.92-1.71 2.04-1.71 3.19 0 2.22 1.8 4.05 4 4.05s4-1.83 4-4.05c0-1.16-.57-2.26-1.71-3.19\"/><path d=\"M9.607 21H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h7V7a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3\"/>", "sofa": "<path d=\"M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3\"/><path d=\"M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z\"/><path d=\"M4 18v2\"/><path d=\"M20 18v2\"/><path d=\"M12 4v9\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>", "stethoscope": "<path d=\"M11 2v2\"/><path d=\"M5 2v2\"/><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/>", "tablet-smartphone": "<path d=\"M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-4.4\"/><path d=\"M7 18h.01\"/><rect x=\"3\" y=\"8\" width=\"8\" height=\"14\" rx=\"2\"/>", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "toothbrush": "<path d=\"M15 11c-2 2-4 2-6 4l-7 7\"/><path d=\"m22 4-7.414 7.414-2-2A2 2 0 0 1 14 6c0-.512.196-1.024.586-1.414A2 2 0 0 1 16 4a2 2 0 0 1 3.262-1.552l2.152 2.138\"/>", "train-front": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>", "trash-2": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "tv": "<path d=\"m17 2-5 5-5-5\"/><rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\"/>", "umbrella": "<path d=\"M12 13v7a2 2 0 0 0 4 0\"/><path d=\"M12 2v2\"/><path d=\"M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>", "users": "<path d=\"M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1\"/><path d=\"M22 16v-1a3 3 0 0 0-3-3h-4\"/><circle cx=\"16\" cy=\"5\" r=\"3\"/><circle cx=\"8\" cy=\"11\" r=\"3\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>", "venus": "<path d=\"M12 15v7\"/><path d=\"M9 19h6\"/><circle cx=\"12\" cy=\"9\" r=\"6\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "washing-machine": "<path d=\"M3 6h3\"/><path d=\"M17 6h.01\"/><rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"5\"/><path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\"/>", "wifi": "<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "wine": "<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5\"/>", "wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"};
+  const IC = {"baby": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>", "beer": "<path d=\"M17 11h1a3 3 0 0 1 0 6h-1\"/><path d=\"M9 12v6\"/><path d=\"M13 12v6\"/><path d=\"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5\"/><path d=\"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"/>", "bike": "<path d=\"M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17\"/><circle cx=\"16\" cy=\"5\" r=\"1\" fill=\"currentColor\"/><circle cx=\"18.5\" cy=\"17.5\" r=\"3.5\"/><circle cx=\"5.5\" cy=\"17.5\" r=\"3.5\"/>", "blocks": "<path d=\"M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2\"/><rect x=\"14\" y=\"2\" width=\"8\" height=\"8\" rx=\"1\"/>", "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "bot": "<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "calendar-check": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/>", "calendar-days": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>", "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>", "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>", "card-sim": "<path d=\"M12 14v4\"/><path d=\"M14.172 2a2 2 0 0 1 1.414.586l3.828 3.828A2 2 0 0 1 20 7.828V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z\"/><path d=\"M8 14h8\"/><rect x=\"8\" y=\"10\" width=\"8\" height=\"8\" rx=\"2\"/>", "cat": "<path d=\"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5\"/><path d=\"M8 14v.5\"/><path d=\"M16 14v.5\"/><path d=\"M11.25 16.25h1.5L12 17z\"/>", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "chevron-up": "<path d=\"m18 15-6-6-6 6\"/>", "circle-parking": "<path d=\"M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>", "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>", "credit-card": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"/><path d=\"M3 12a9 3 0 0 0 18 0\"/>", "dog": "<path d=\"M11.25 16.25h1.5L12 17z\"/><path d=\"M16 14v.5\"/><path d=\"M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309\"/><path d=\"M8 14v.5\"/><path d=\"M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5\"/>", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 3v18\"/><path d=\"M3 7.5h4\"/><path d=\"M3 12h18\"/><path d=\"M3 16.5h4\"/><path d=\"M17 3v18\"/><path d=\"M17 7.5h4\"/><path d=\"M17 16.5h4\"/>", "flower-2": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v12\"/><path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\"/><path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\"/>", "footprints": "<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>", "fuel": "<path d=\"M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5\"/><path d=\"M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16\"/><path d=\"M2 21h13\"/><path d=\"M3 9h11\"/>", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/><line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/><line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/><line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "glasses": "<circle cx=\"6\" cy=\"15\" r=\"4\"/><circle cx=\"18\" cy=\"15\" r=\"4\"/><path d=\"M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M2.5 13 5 7c.7-1.3 1.4-2 3-2\"/><path d=\"M21.5 13 19 7c-.7-1.3-1.5-2-3-2\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "hammer": "<path d=\"m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9\"/><path d=\"m18 15 4-4\"/><path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>", "hand-heart": "<path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/>", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>", "heart-handshake": "<path d=\"M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>", "laptop": "<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"/><path d=\"M20.054 15.987H3.946\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "list": "<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>", "mars": "<path d=\"M16 3h5v5\"/><path d=\"m21 3-6.75 6.75\"/><circle cx=\"10\" cy=\"14\" r=\"6\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "piggy-bank": "<path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\"/><path d=\"M16 10h.01\"/><path d=\"M2 8v1a2 2 0 0 0 2 2h1\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/><path d=\"m8.5 8.5 7 7\"/>", "pizza": "<path d=\"m12 14-1 1\"/><path d=\"m13.75 18.25-1.25 1.42\"/><path d=\"M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12\"/><path d=\"M18.8 9.3a1 1 0 0 0 2.1 7.7\"/><path d=\"M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z\"/>", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\"/>", "plug": "<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "receipt": "<path d=\"M12 17V7\"/><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "shirt": "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\"/>", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\"/><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\"/><circle cx=\"18\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>", "skip-forward": "<path d=\"M21 4v16\"/><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"/>", "sliders-horizontal": "<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "soap-dispenser-droplet": "<path d=\"M10.5 2v4\"/><path d=\"M14 2H7a2 2 0 0 0-2 2\"/><path d=\"M19.29 14.76A6.67 6.67 0 0 1 17 11a6.6 6.6 0 0 1-2.29 3.76c-1.15.92-1.71 2.04-1.71 3.19 0 2.22 1.8 4.05 4 4.05s4-1.83 4-4.05c0-1.16-.57-2.26-1.71-3.19\"/><path d=\"M9.607 21H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h7V7a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3\"/>", "sofa": "<path d=\"M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3\"/><path d=\"M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z\"/><path d=\"M4 18v2\"/><path d=\"M20 18v2\"/><path d=\"M12 4v9\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>", "stethoscope": "<path d=\"M11 2v2\"/><path d=\"M5 2v2\"/><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/>", "tablet-smartphone": "<path d=\"M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-4.4\"/><path d=\"M7 18h.01\"/><rect x=\"3\" y=\"8\" width=\"8\" height=\"14\" rx=\"2\"/>", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "toothbrush": "<path d=\"M15 11c-2 2-4 2-6 4l-7 7\"/><path d=\"m22 4-7.414 7.414-2-2A2 2 0 0 1 14 6c0-.512.196-1.024.586-1.414A2 2 0 0 1 16 4a2 2 0 0 1 3.262-1.552l2.152 2.138\"/>", "train-front": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>", "trash-2": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "tv": "<path d=\"m17 2-5 5-5-5\"/><rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\"/>", "umbrella": "<path d=\"M12 13v7a2 2 0 0 0 4 0\"/><path d=\"M12 2v2\"/><path d=\"M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>", "users": "<path d=\"M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1\"/><path d=\"M22 16v-1a3 3 0 0 0-3-3h-4\"/><circle cx=\"16\" cy=\"5\" r=\"3\"/><circle cx=\"8\" cy=\"11\" r=\"3\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>", "venus": "<path d=\"M12 15v7\"/><path d=\"M9 19h6\"/><circle cx=\"12\" cy=\"9\" r=\"6\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "washing-machine": "<path d=\"M3 6h3\"/><path d=\"M17 6h.01\"/><rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"5\"/><path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\"/>", "wifi": "<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "wine": "<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5\"/>", "wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"};
   const CAT_IC = {Lebensmittel:'shopping-cart',Drogerie:'soap-dispenser-droplet',Sonstiges:'package',Restaurants:'utensils',Kraftstoff:'fuel',Fuel:'fuel',Urlaub:'plane',Gesund:'pill',
     Parkkosten:'circle-parking',Unterhaltung:'ticket',Filme:'film',Geburtstag:'gift',Kit:'cat','Kit страховка':'shield-check',Lessons:'graduation-cap',Miete:'house',Fixkosten:'receipt',Instandhaltung:'wrench',
     Versicherung:'umbrella',Autoversicherung:'car',Zahnversicherung:'toothbrush',Reinigung:'washing-machine',Baby:'baby',Oma:'heart-handshake','ИИ':'bot',Charity:'hand-heart',Sammelbuchung:'receipt',Telco:'card-sim',Deutschlandticket:'train-front',Strom:'plug',Apps:'tablet-smartphone','Google Drive':'database',Leasingrate:'car',
@@ -269,6 +259,7 @@
   let data = store.get('data', null), month = today().slice(0, 7);
   let tab = 'add', filter = '', query = '', planAll = false, day = '', seq = 0, pending = 0, sending = false, loadError = '', chain = Promise.resolve();
   const open = new Set();
+  const TOP = 11; // ещё одна плитка «Ещё» = три полных ряда
 
   // el('div.card', {onclick}, дети...)
   function el(sel, props, ...kids) {
@@ -291,31 +282,6 @@
   const mid = (a, b) => el('span.mid', {}, el('b', {}, a), b && (b.nodeType ? b : el('span', {}, b)));
   const field = props => el('input.field', props);
 
-  // Свайп строки: тянем вбок, отпускаем за порогом = действие (его можно отменить)
-  let dragging = false;
-  function swipe(row, acts) {
-    const side = k => acts[k] && el('span.act.' + k + '.' + acts[k].cls, {ariaHidden: 'true'}, svg(acts[k].icon), acts[k].text);
-    const L = side('left'), Rr = side('right'), box = el('div.swipe', {}, L, Rr, row);
-    let x0, y0, dx = 0, on = false, id = null, moved = false;
-    const paint = () => { row.style.transform = dx ? 'translateX(' + dx + 'px)' : ''; [[L, -dx], [Rr, dx]].forEach(([a, w]) => { if (a) { a.style.width = Math.max(0, w) + 'px'; a.classList.toggle('go', w > 96); } }); };
-    box.addEventListener('pointerdown', e => { moved = false; if (e.pointerType === 'mouse' || !e.isPrimary) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; on = false; box.classList.remove('back'); });
-    box.addEventListener('pointermove', e => {
-      if (e.pointerId !== id) return;
-      const x = e.clientX - x0, y = e.clientY - y0;
-      if (!on) { if (Math.abs(x) < 10 && Math.abs(y) < 10) return; if (Math.abs(x) <= Math.abs(y) * 1.2 || !acts[x < 0 ? 'left' : 'right']) { id = null; return; } on = moved = dragging = true; try { box.setPointerCapture(id); } catch (err) {} }
-      dx = acts[x < 0 ? 'left' : 'right'] ? x : 0; paint();
-    });
-    const end = ok => e => {
-      if (e.pointerId !== id) return;
-      id = null; if (!on) return;
-      const a = ok && Math.abs(dx) > 96 && acts[dx < 0 ? 'left' : 'right'];
-      on = dragging = false; dx = 0; box.classList.add('back'); paint();
-      if (a) a.fn(); else if (stale) render();
-    };
-    box.addEventListener('pointerup', end(true)); box.addEventListener('pointercancel', end(false));
-    box.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-    return box;
-  }
   // Свайп по экрану: влево = следующий месяц, вправо = предыдущий
   function flick(node, fn, skip) {
     let x0, y0, id = null, hit = false;
@@ -394,9 +360,23 @@
     if (sent) refresh();
   }
 
+  const baseId = id => String(id).replace(/#\d+$/, '');
+  const isPart = r => /^(plan|fix)-.*#\d+$/.test(r.id);
+  const count = rows => new Set(rows.map(r => baseId(r.id))).size; // разделённый платёж = одна трата
   function rowItem(r) {
-    const sub = [r.merchant && r.category, r.comment, r.wait && 'отправляется'].filter(Boolean).join(', ');
-    return el('button.item', {onclick: () => r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : editSheet(r)}, icon(r.category), mid(r.merchant || r.category, sub), el('span.sum', {}, eur(r.amount)));
+    const title = r.merchant || r.category, sub = [r.merchant && r.category, isPart(r) ? 'часть платежа' : r.comment !== title && r.comment, r.wait && 'отправляется'].filter(Boolean).join(', ');
+    return el('button.item', {onclick: () => r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : editSheet(r)}, icon(r.category), mid(title, sub), el('span.sum', {}, eur(r.amount)));
+  }
+  // Раскрывающаяся строка: одинаково работает на всех экранах
+  function fold(key, ic, a, b, sum, kids, cls) {
+    const on = open.has(key);
+    return el('div.grp' + (on ? '.open' : ''), {}, el('button.item', {ariaExpanded: String(on), onclick: () => { on ? open.delete(key) : open.add(key); render(true); }}, disc(ic), b && b.nodeType === 1 && b.classList.contains('mid') ? b : mid(a, b), sum, el('span.turn', {}, svg('chevron-right'))),
+      on && (cls === null ? kids() : el('div.sub' + (cls || ''), {}, kids())));
+  }
+  function rowList(rows) { // части одного платежа за день сворачиваем в одну строку
+    const by = new Map();
+    rows.forEach(r => { const k = isPart(r) ? baseId(r.id) : r.id; by.set(k, [...(by.get(k) || []), r]); });
+    return [...by].map(([k, l]) => l.length < 2 ? rowItem(l[0]) : fold(k, 'receipt', l[0].comment || 'Fixkosten', plural(l.length, 'часть', 'части', 'частей'), el('span.sum', {}, eur(total(l))), () => l.map(rowItem)));
   }
 
   // ---------- Запланированные платежи ----------
@@ -460,18 +440,22 @@
   function dueRow(o) {
     const n = days(o.date), cls = n < 0 ? 'late' : n === 0 ? 'now' : '';
     const sub = el('span', {className: cls}, when(o.date) + (o.p.every === 1 || !o.p.every ? '' : ', ' + everyText(o.p).toLowerCase()) + (o.p.auto ? ', автоматически' : ''));
-    const row = el('div.row', {}, el('button.item', {onclick: () => paySheet(o)}, icon(o.p.category), mid(o.p.name, sub), el('span.sum', {}, eur(o.p.amount))),
-      o.next ? el('button.tick', {ariaLabel: 'Оплачено: ' + o.p.name, onclick: () => confirmPlan(o.p, num(o.p.amount))}, el('span', {}, svg('check'))) : el('span', {style: 'width:14px'}));
-    return o.next ? swipe(row, {right: {icon: 'check', text: 'Оплачено', cls: 'ok', fn: () => confirmPlan(o.p, num(o.p.amount))}, left: {icon: 'skip-forward', text: o.p.every ? 'Пропустить' : 'Убрать', cls: 'skip', fn: () => skipPlan(o.p)}}) : row;
+    // отметка только у платежей, которым пришёл срок: будущий нельзя оплатить случайно
+    return el('div.row', {}, el('button.item', {onclick: () => paySheet(o)}, icon(o.p.category), mid(o.p.name, sub), el('span.sum', {}, eur(o.p.amount)), n > 0 && svg('chevron-right')),
+      o.next && n <= 0 && !o.p.auto && el('button.tick', {ariaLabel: 'Оплачено: ' + o.p.name, onclick: () => confirmPlan(o.p, num(o.p.amount))}, el('span', {}, svg('check'))));
   }
   function paidRow(x) {
+    const r = x.rows[0], many = x.rows.length > 1;
+    return el('button.item', {onclick: () => paidSheet(x)}, icon(many ? 'Fixkosten' : r.category), mid(x.name, shortDay(r.date)), el('span.sum', {}, eur(x.sum)), el('span.ok-ic', {}, svg('check')));
+  }
+  function paidSheet(x) {
     const last = !paidRows().some(y => y.plan === x.plan && y.date > x.date), r = x.rows[0], many = x.rows.length > 1;
-    const show = () => many ? sheet(x.name, [el('div.card', {}, x.rows.map(rowItem))], []) : editSheet(r);
-    return el('div.row.paid', {}, el('button.item', {onclick: show}, icon(many ? 'Fixkosten' : r.category), mid(x.name, 'оплачено ' + shortDay(r.date)), el('span.sum', {}, eur(x.sum))),
-      el('button.tick.done', {ariaLabel: 'Вернуть в неоплаченные: ' + x.name, onclick: () => {
+    sheet(x.name, [el('div.big', {}, eur(x.sum)), el('p.mute', {style: 'text-align:center'}, 'Оплачено ' + shortDay(r.date)), many && el('div.card', {}, x.rows.map(rowItem))].filter(Boolean), [
+      el('button.btn', {onclick: () => {
         if (!last) return toast('Сначала верните более поздний платёж');
-        unconfirm(x.id, {id: x.plan, name: x.name, category: r.category, amount: x.sum, date: x.date, day: +x.date.slice(8), parts: many ? x.rows.map(y => ({category: y.category, amount: y.amount})) : []});
-      }}, el('span', {}, svg('check'))));
+        close(); unconfirm(x.id, {id: x.plan, name: x.name, category: r.category, amount: x.sum, date: x.date, day: +x.date.slice(8), parts: many ? x.rows.map(y => ({category: y.category, amount: y.amount})) : []});
+      }}, svg('undo-2'), 'Не оплачено'),
+      !many && el('button.btn', {onclick: () => editSheet(r)}, svg('pencil'), 'Изменить')].filter(Boolean));
   }
   function paySheet(o) {
     const p = o.p, a = split(p) ? el('div.big', {}, eur(p.amount)) : amountInput(p.amount);
@@ -480,7 +464,7 @@
       el('p.mute', {}, shortDay(o.date) + ', ' + everyText(p).toLowerCase() + (p.auto ? '. Запишется автоматически утром этого дня.' : '') + (o.next ? '' : '. Отметить можно будет после платежа ' + shortDay(p.date) + '.')),
       el('div.acts', {}, el('button.btn', {onclick: () => planSheet(p)}, svg('pencil'), 'Изменить'),
         o.next && el('button.btn', {onclick: () => { close(); skipPlan(p); }}, svg('skip-forward'), 'Пропустить'))],
-      o.next ? [el('button.btn.main', {onclick: () => { const v = split(p) ? num(p.amount) : a.value; if (!parseAmount(v)) return toast('Введите сумму'); close(); confirmPlan(p, v); }}, svg('check'), 'Оплачено')] : []);
+      o.next ? [el('button.btn.main', {onclick: () => { const v = split(p) ? num(p.amount) : a.value; if (!parseAmount(v)) return toast('Введите сумму'); close(); confirmPlan(p, v); }}, svg('check'), days(o.date) > 0 ? 'Оплатить заранее' : 'Оплачено')] : []);
   }
   const options = (list, value, set) => {
     const box = el('div.opts'), draw = () => box.replaceChildren(...list.map(([v, t]) => el(v === value ? 'button.on' : 'button', {onclick: () => { value = v; set(v); draw(); }}, t)));
@@ -513,17 +497,24 @@
         mutate(p ? 'updatePlan' : 'newPlan', o, () => { data.plan = data.plan.filter(x => x.id !== o.id); data.plan.push({...o, amount: parseAmount(o.amount)}); sortPlan(); }, p ? 'Сохранено' : 'Платёж добавлен');
       }}, 'Сохранить')].filter(Boolean));
   }
-  function calendar(items, paid) {
-    const [y, m] = month.split('-').map(Number), last = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, marks = {};
-    const mark = (d, c) => { if (d.slice(0, 7) === month) (marks[d] = marks[d] || []).push(c); };
-    items.forEach(o => mark(o.date, days(o.date) < 0 ? 'late' : days(o.date) === 0 ? 'now' : 'next'));
-    paid.forEach(x => mark(x.date, 'done'));
-    return el('div.cal', {}, WEEK.map(d => el('small', {}, d)), Array.from({length: lead}, () => el('span')),
-      Array.from({length: last}, (_, i) => {
-        const d = month + '-' + String(i + 1).padStart(2, '0');
-        return el('button', {className: (d === today() ? 'today ' : '') + (d === day ? 'on' : ''), ariaLabel: shortDay(d) + (marks[d] ? ', платежей: ' + marks[d].length : ''),
-          onclick: () => { day = day === d ? '' : d; render(); }}, el('b', {}, String(i + 1)), el('u', {}, (marks[d] || []).slice(0, 3).map(c => el('i.' + c))));
-      }));
+  // Полоска дней месяца: точка = в этот день что-то есть
+  function fillStrip(strip, mark, chosen, pick, say) {
+    const last = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate();
+    strip.replaceChildren(...Array.from({length: last}, (_, i) => {
+      const d = month + '-' + String(i + 1).padStart(2, '0'), m = mark(d);
+      return el('button', {className: (d === chosen ? 'on ' : '') + (d === today() ? 'today ' : '') + (d > today() && !m ? 'future ' : '') + (m ? 'has ' + m : ''), ariaPressed: String(d === chosen), ariaLabel: shortDay(d) + (m ? say : ''), onclick: () => pick(d)},
+        el('small', {}, WEEK[(at(d).getDay() + 6) % 7]), el('b', {}, String(i + 1)), el('i'));
+    }));
+  }
+  // Постоянные категории: траты целиком объясняются запланированными платежами. Значение = сколько запланировано на месяц
+  function fixedPlan(m, spend) {
+    const now = {}, usual = {}, add = (o, c, v) => o[c] = (o[c] || 0) + v, parts = p => split(p) ? p.parts : [p];
+    occurrences(m).forEach(o => parts(o.p).forEach(x => add(now, x.category, x.amount)));
+    monthRows(m).forEach(r => { if (/^(plan|fix)-/.test(r.id)) add(now, r.category, r.amount); });
+    data.plan.filter(p => p.every === 1).forEach(p => parts(p).forEach(x => add(usual, x.category, x.amount)));
+    const out = {};
+    Object.entries({...usual, ...now}).forEach(([c, v]) => { const top = v * 1.1 + .5; if (v > 0 && (spend[c] || 0) <= top && budgetOf(c, m) <= top) out[c] = v; });
+    return out;
   }
 
   // ---------- Заказы, найденные в почте ----------
@@ -579,10 +570,10 @@
       if (!o.category) return toast('Выберите категорию');
       o.id = uid();
       outbox.push(o); store.set('outbox', outbox);
-      amount.value = merchant.value = comment.value = ''; date.value = today(); cat.touched = false; cat.order(); cat.set(''); cat.box.scrollTop = 0; show();
+      amount.value = merchant.value = comment.value = ''; date.value = today(); cat.touched = false; cat.fold(); cat.order(); cat.set(''); cat.box.scrollTop = 0; show();
       if (document.activeElement) document.activeElement.blur();
       const b = budgetOf(o.category);
-      toast((b ? '' : 'Записано: ') + o.category + ', ' + eur(parseAmount(o.amount)) + (b && data && o.date.slice(0, 7) === today().slice(0, 7) ? '. По бюджету ' + leftText(b, spent(o.category, o.date.slice(0, 7))) : ''));
+      toast((b ? '' : 'Записано: ') + o.category + ', ' + eur(parseAmount(o.amount)) + (b && data && o.date.slice(0, 7) === today().slice(0, 7) ? '. Бюджет: ' + leftText(b, spent(o.category, o.date.slice(0, 7))) : ''));
       flush(); render();
     };
     date.onclick = () => { try { date.showPicker(); } catch (e) {} };
@@ -608,7 +599,7 @@
   const GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], PREP = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
   const since = m => 'с ' + GEN[m.slice(5) - 1], during = m => 'в ' + PREP[m.slice(5) - 1];
   const spent = (c, m) => total(monthRows(m).filter(r => r.category === c));
-  const leftText = (b, v) => v > b ? 'превышен на ' + round(v - b) : 'осталось ' + round(b - v);
+  const leftText = (b, v) => v > b + .5 ? 'превышен на ' + round(v - b) : 'осталось ' + round(Math.max(0, b - v));
   // Кольцо заполняется по мере трат; под ним «потрачено / запланировано»
   function ring(c, v, b) {
     const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), over = b && v > b + .5, near = b && v > b * .85 && v < b - .5;
@@ -618,63 +609,70 @@
     return el('button.ring' + (b ? over ? '.over' : near ? '.near' : '.ok' : '.free'), {title: c, ariaLabel: c + ': потрачено ' + round(v) + (b ? ' из ' + round(b) + (over ? ', бюджет превышен' : '') : ', без бюджета'), onclick: () => push(() => { query = ''; go('list', c); })},
       el('span.disc', {}, g, svg(iconName(c))), el('em', {}, c), el('span.of', {}, el('b', {}, Math.round(v).toLocaleString('de-DE')), b ? ' / ' + Math.round(b).toLocaleString('de-DE') : ' €'));
   }
-  let byGroups = store.get('groups', false);
+  const goal = (c, m, fix) => budgetOf(c, m) || fix[c] || 0;
+  const ratio = (v, b) => el('span', {}, Math.round(v).toLocaleString('de-DE'), el('span.mute2', {}, ' / ' + round(b)));
   function rings(rows) {
     const v = {}; rows.forEach(r => v[r.category] = (v[r.category] || 0) + r.amount);
-    const B = c => budgetOf(c, month), have = budgeted(month).sort((a, b) => (v[b] || 0) - (v[a] || 0)), rest = Object.keys(v).filter(c => !B(c)).sort((a, b) => v[b] - v[a]);
-    const plan = have.reduce((s, c) => s + B(c), 0), used = have.reduce((s, c) => s + (v[c] || 0), 0);
-    return [have.length ? [el('h2', {}, 'Бюджет', edit()), el('div.mute.legend', {}, 'потрачено ' + round(used) + ' / запланировано ' + round(plan)), el('div.rings', {}, have.map(c => ring(c, v[c] || 0, B(c))))]
-      : [el('h2', {}, 'Бюджет', edit()), el('div.mute.legend', {}, 'Задайте сумму на месяц, и кольцо покажет, сколько уже потрачено')],
-      rest.length > 0 && [el('h2', {}, have.length ? 'Без бюджета' : 'Расходы', el('span', {}, round(rest.reduce((s, c) => s + v[c], 0)))), el('div.rings', {}, rest.map(c => ring(c, v[c], 0)))]];
+    const fix = fixedPlan(month, v), B = c => goal(c, month, fix), sum = (l, f) => l.reduce((s, c) => s + f(c), 0), V = c => v[c] || 0;
+    const have = budgeted(month).filter(c => !fix[c]).sort((a, b) => V(b) / B(b) - V(a) / B(a) || B(b) - B(a)), rest = Object.keys(v).filter(c => !fix[c] && !B(c)).sort((a, b) => v[b] - v[a]), fixed = Object.keys(fix).sort((a, b) => B(b) - B(a));
+    const wait = fixed.filter(c => V(c) < .5), over = fixed.filter(c => V(c) > B(c) + .5), plan = sum(have, B), used = sum(have, V);
+    return [el('h2', {}, 'Повседневные', edit()), el('div.mute.legend', {}, have.length ? 'потрачено ' + round(used) + ' из ' + round(plan) + ', ' + leftText(plan, used) : 'Задайте сумму на месяц, и кольцо покажет, сколько уже потрачено'), have.length > 0 && el('div.rings', {}, have.map(c => ring(c, V(c), B(c)))),
+      rest.length > 0 && [el('h2', {}, 'Без бюджета', el('span', {}, round(sum(rest, V)))), el('div.rings', {}, rest.map(c => ring(c, v[c], 0)))],
+      fixed.length > 0 && el('div.card.fold', {}, fold('fixed', 'repeat', 'Постоянные', over.length ? el('span.over', {}, 'больше плана: ' + over.join(', ')) : wait.length ? 'ещё не оплачено: ' + wait.length + ' из ' + fixed.length : 'всё оплачено', el('span.sum', {}, ratio(sum(fixed, V), sum(fixed, B))), () => el('div.rings', {}, fixed.map(c => ring(c, V(c), B(c)))), null))];
   }
   const edit = () => el('button', {onclick: () => push(() => { catsTab = 'budget'; go('cats'); })}, 'Изменить');
   let catsTab = 'budget';
-  let limitOnly = false;
   function putLimits(c, rows, text) {
     const old = limitRows(c), set = l => () => { meta.budgetRows = [...(meta.budgetRows || []).filter(r => r.category !== c), ...l]; };
     mutate('replaceBudget', {category: c, rows}, set(rows), text, () => mutate('replaceBudget', {category: c, rows: old}, set(old), 'Как было'));
   }
   function setLimit(c, v, m, only) {
-    const rows = limitRows(c), here = rows.find(r => r.month === m), next = shift(m, 1), out = rows.filter(r => r.month !== m), sum = v ? round(v) : 'без бюджета';
+    // обычная сумма и разовая хранятся отдельно, поэтому к обычной всегда можно вернуться
+    const rows = limitRows(c), sum = v ? round(v) : 'без бюджета', out = rows.filter(r => r.month !== m || (only && !r.only));
     if (only) {
-      if (here && !here.only) { if (v === here.amount) return; if (!rows.some(r => r.month === next)) out.push({...here, month: next}); }
-      if (here && !here.only || v !== lastLimit(c, m)) out.push({category: c, month: m, amount: v, only: true});
+      if (v !== lastLimit(c, m)) out.push({category: c, month: m, amount: v, only: true});
       return putLimits(c, out, c + ': ' + sum + ' только ' + during(m));
     }
     out.push({category: c, month: m, amount: v, only: false});
     putLimits(c, out, c + ': ' + sum + ' ' + since(m));
   }
-  // Экран бюджета: сумма правится прямо в строке, пустое поле = без бюджета
+  // Экран бюджета: нажатие на строку открывает сумму, срок действия выбирается кнопкой сохранения
+  const usualSpend = m => { const avg = {}, here = today().slice(0, 7); [1, 2, 3].forEach(n => monthRows(shift(m > here ? here : m, -n)).forEach(r => avg[r.category] = (avg[r.category] || 0) + r.amount / 3)); return avg; };
   function budgetView() {
-    const m = month, avg = {}, now = {}, here = today().slice(0, 7);
-    monthRows(m).forEach(r => now[r.category] = (now[r.category] || 0) + r.amount);
-    [1, 2, 3].forEach(n => monthRows(shift(m > here ? here : m, -n)).forEach(r => avg[r.category] = (avg[r.category] || 0) + r.amount / 3));
-    const have = budgeted(m).sort((a, b) => budgetOf(b, m) - budgetOf(a, m)), rest = meta.categories.filter(c => !budgetOf(c, m)).sort((a, b) => (avg[b] || 0) - (avg[a] || 0));
-    const inputs = [], sum = el('p.total'), note = el('div.mute');
-    const count = () => {
-      const all = inputs.reduce((s, i) => s + parseAmount(i.value), 0), used = inputs.reduce((s, i) => s + (parseAmount(i.value) ? now[i.dataset.c] || 0 : 0), 0);
-      sum.textContent = round(all);
-      note.textContent = all ? 'бюджет на ' + inMonth(m) + (m > here ? '' : ', потрачено ' + round(used) + ', ' + leftText(all, used)) : 'Впишите сумму у нужной категории';
-    };
+    const m = month, avg = usualSpend(m), v = {}, here = today().slice(0, 7), ahead = m > here;
+    monthRows(m).forEach(r => v[r.category] = (v[r.category] || 0) + r.amount);
+    const fix = fixedPlan(m, v), B = c => goal(c, m, fix), V = c => v[c] || 0, sum = (l, f) => l.reduce((s, c) => s + f(c), 0);
+    const have = budgeted(m).filter(c => !fix[c]).sort((a, b) => B(b) - B(a)), fixed = Object.keys(fix).sort((a, b) => B(b) - B(a)), rest = meta.categories.filter(c => !B(c)).sort((a, b) => (avg[b] || 0) - (avg[a] || 0));
     const row = c => {
-      const b = budgetOf(c, m), v = now[c] || 0, one = onlyLimit(c, m), usual = 'обычно тратите ' + round(avg[c] || 0),
-        text = mid(c, one ? el('span', {className: 'now'}, lastLimit(c, m) ? 'в другие месяцы ' + round(lastLimit(c, m)) : 'только ' + during(m)) : b ? el('span', {className: v > b ? 'over' : ''}, m > here ? usual : leftText(b, v)) : usual);
-      if (b) { const fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.min(100, v / b * 100) + '%'; bar.style.setProperty('--c', v > b ? 'var(--bad)' : v > b * .85 && v < b - .5 ? 'var(--due)' : 'var(--ok)'); text.append(bar); }
-      const input = el('input', {inputMode: 'decimal', enterKeyHint: 'done', placeholder: '0', value: b ? num(b) : '', ariaLabel: 'Бюджет ' + c, autocomplete: 'off', oninput: count,
-        onfocus: () => input.select(), onkeydown: e => { if (e.key === 'Enter') input.blur(); },
-        onchange: () => { const v = parseAmount(input.value) || 0, only = limitOnly; if (v !== b && v >= 0) setTimeout(() => setLimit(c, v, m, only), 30); }});
-      input.dataset.c = c; inputs.push(input);
-      return el('div.lim2', {}, el('button.item', {onclick: () => input.focus()}, icon(c), text), el('label', {}, input, '€'),
-        b || one ? el('button.rm', {ariaLabel: (one ? 'Вернуть обычный бюджет ' : 'Убрать бюджет ') + c, onclick: () => one ? putLimits(c, limitRows(c).filter(r => r !== one), c + ': снова обычный бюджет') : setLimit(c, 0, m, limitOnly)}, svg(one ? 'undo-2' : 'x')) : el('span', {style: 'width:4px;flex:none'}));
+      const b = B(c), x = V(c), one = onlyLimit(c, m), over = x > b + .5;
+      const text = mid(c, one ? el('span', {className: 'now'}, 'только ' + during(m) + (lastLimit(c, m) ? ', обычно ' + round(lastLimit(c, m)) : '')) : !b ? avg[c] >= 1 ? 'обычно тратите ' + round(avg[c]) : null : ahead ? null : el('span', {className: over ? 'over' : ''}, fix[c] && !over ? x < .5 ? 'ещё не оплачено' : 'оплачено' : leftText(b, x)));
+      if (b && !ahead) { const fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.min(100, x / b * 100) + '%'; bar.style.setProperty('--c', over ? 'var(--bad)' : x > b * .85 && x < b - .5 ? 'var(--due)' : 'var(--ok)'); text.append(bar); }
+      return el('button.item', {onclick: () => limitSheet(c, avg[c] || 0, x, fix[c] || 0)}, icon(c), text, el('span.sum', {}, !b ? el('span.mute2', {}, 'задать') : ahead ? round(b) : ratio(x, b)), svg('chevron-right'));
     };
-    const scope = el('div', {}, el('label', {style: 'margin-top:14px'}, 'Новая сумма действует'), options([[false, since(m) + ' и дальше'], [true, 'только ' + during(m)]], limitOnly, v => limitOnly = v));
-    const out = [sum, note, scope, have.length > 0 && [el('h2', {}, 'С бюджетом'), el('div.card', {}, have.map(row))], rest.length > 0 && [el('h2', {}, 'Без бюджета'), el('div.card', {}, rest.map(row))]];
-    count();
-    return out;
+    const all = sum(have, B) + sum(fixed, B), used = sum(have, V) + sum(fixed, V), head = l => ahead ? round(sum(l, B)) : ratio(sum(l, V), sum(l, B));
+    return [el('p.total', {}, round(all)), el('div.mute', {}, all ? 'бюджет на ' + inMonth(m) + (ahead ? '' : ', потрачено ' + round(used) + ', ' + leftText(all, used)) : 'Нажмите на категорию и впишите сумму на месяц'),
+      have.length > 0 && [el('h2', {}, 'Повседневные', el('span', {}, head(have))), el('div.card', {}, have.map(row))],
+      fixed.length > 0 && el('div.card.fold', {}, fold('bfixed', 'repeat', 'Постоянные', plural(fixed.length, 'категория', 'категории', 'категорий'), el('span.sum', {}, head(fixed)), () => fixed.map(row), '.wide')),
+      rest.length > 0 && el('div.card' + (fixed.length ? '' : '.fold'), {style: fixed.length ? 'border-top:0' : ''}, fold('brest', 'plus', 'Без бюджета', plural(rest.length, 'категория', 'категории', 'категорий'), null, () => rest.map(row), '.wide'))];
+  }
+  function limitSheet(c, avg, x, plan) {
+    const m = month, b = budgetOf(c, m), one = onlyLimit(c, m), amount = amountInput(b || plan);
+    const put = only => () => {
+      const v = parseAmount(amount.value);
+      if (!(v > 0)) { toast('Введите сумму'); return amount.focus(); }
+      close(); if (v !== b || one) setLimit(c, v, m, only);
+    };
+    sheet('Бюджет: ' + c, [amount,
+      el('p.mute', {style: 'text-align:center;margin:0 0 14px'}, [m <= today().slice(0, 7) && 'Потрачено ' + during(m) + ' ' + round(x), avg >= 1 && 'обычно ' + round(avg) + ' в месяц', plan > 0 && 'запланировано платежей на ' + round(plan)].filter(Boolean).join(', ')),
+      (b > 0 || one) && el('div.acts', {style: 'margin:0 0 6px'}, one ? el('button.btn', {onclick: () => { close(); putLimits(c, limitRows(c).filter(r => r !== one), c + ': снова обычный бюджет'); }}, svg('undo-2'), lastLimit(c, m) ? 'Вернуть обычный, ' + round(lastLimit(c, m)) : 'Убрать бюджет')
+        : el('button.btn.bad', {onclick: () => { close(); setLimit(c, 0, m, false); }}, 'Убрать бюджет ' + since(m)))].filter(Boolean),
+      [el('div.acts.tight', {style: 'flex:1;margin:0'}, el('button.btn', {onclick: put(true)}, 'Только ' + during(m)), el('button.btn.main', {onclick: put(false)}, since(m)[0].toUpperCase() + since(m).slice(1) + ' и дальше'))]);
+    amount.onkeydown = e => { if (e.key === 'Enter') amount.blur(); };
+    amount.focus(); amount.select();
   }
 
   // ---------- Доходы и накопления ----------
-  let homeTab = 'spend';
+  let homeTab = store.get('home', 'cats');
   // Доход действует с указанного месяца, пока его не изменят. only = только этот месяц, сумма 0 = доход закончился
   const incomeRows = series => (data.income || []).map(x => ({...x, series: x.series || x.id})).filter(x => !series || x.series === series);
   function incomes(m) {
@@ -728,7 +726,7 @@
     if (!list.length) return incomeForm(m);
     sheet('Доход, ' + monthTitle(m).toLowerCase(), [
       el('div.card', {}, list.map(x => el('button.item', {onclick: () => incomeForm(m, x)}, el('span.ic', {}, svg('wallet')), mid(x.name || 'Доход', x.only ? 'только этот месяц' : 'каждый месяц' + (x.from === m ? ', начиная с этого' : '')), el('span.sum', {}, eur(x.amount)), svg('pencil')))),
-      el('p.mute', {}, m > today().slice(0, 7) ? 'Месяц ещё не начался.' : 'Доход ' + eur(got) + ', расходы ' + eur(out) + '. ' + (got >= out ? 'Отложено ' : 'Потрачено больше на ') + eur(Math.abs(got - out)) + '.')
+      el('p.mute', {}, m > today().slice(0, 7) ? 'Месяц ещё не начался.' : 'Доход ' + eur(got) + ', расходы ' + eur(out) + '. ' + (got < out ? 'Потрачено больше на ' : m === today().slice(0, 7) ? 'Пока осталось ' : 'Отложено ') + eur(Math.abs(got - out)) + '.')
     ], [el('button.btn.main', {onclick: () => incomeForm(m)}, svg('plus'), 'Добавить ещё доход')]);
   }
   function saveView() {
@@ -736,17 +734,17 @@
     data.all.length && allRows().forEach(r => { const m = r.date.slice(0, 7); spend[m] = (spend[m] || 0) + r.amount; });
     const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(m => m >= first && m <= now);
     ms.forEach(m => got[m] = total(incomes(m)));
-    const later = y > now.slice(0, 4) ? total(incomes(y + '-01')) : 0, known = ms.filter(m => got[m]);
-    const inc = known.reduce((s, m) => s + got[m], 0), exp = known.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp;
-    return [el('div.mute', {style: 'margin-top:4px'}, saved < 0 ? 'Потрачено больше дохода с начала ' + y + ' года' : 'Отложено с начала ' + y + ' года'), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
-      el('div.mute', {}, known.length ? 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '') : later ? 'Год ещё не начался. Доход ' + round(later) + ' в месяц перенесётся сам' : 'Внесите доход за месяц, расходы вычтутся сами'),
-      known.length > 1 && el('div.mute', {}, 'в среднем ' + signed(saved / known.length) + ' в месяц'),
-      el('div.acts', {}, el('button.btn.main', {onclick: () => incomeForm(y === now.slice(0, 4) ? now : ms[ms.length - 1] || y + '-01')}, svg('plus'), 'Внести доход')),
+    const later = y > now.slice(0, 4) ? total(incomes(y + '-01')) : 0, known = ms.filter(m => got[m]), full = known.filter(m => m < now), live = known.includes(now) ? got[now] - (spend[now] || 0) : null;
+    const inc = full.reduce((s, m) => s + got[m], 0), exp = full.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp;
+    return [full.length ? [el('div.mute', {style: 'margin-top:4px'}, (saved < 0 ? 'Потрачено больше дохода за ' : 'Отложено за ') + plural(full.length, 'завершённый месяц', 'завершённых месяца', 'завершённых месяцев') + ' ' + y), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
+        el('div.mute', {}, 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '')), full.length > 1 && el('div.mute', {}, 'в среднем ' + signed(saved / full.length) + ' в месяц')]
+      : [el('p.total.word', {style: 'margin-top:8px'}, 'Итогов пока нет'), el('div.mute', {}, live != null ? 'Первый появится ' + shortDay(shift(now, 1) + '-01') + ', когда закончится ' + inMonth(now) : later ? 'Год ещё не начался. Доход ' + round(later) + ' в месяц перенесётся сам' : 'Внесите доход за месяц, расходы вычтутся сами')],
+      el('div.acts', {}, el(known.length ? 'button.btn' : 'button.btn.main', {onclick: () => incomeForm(y === now.slice(0, 4) ? now : ms[ms.length - 1] || y + '-01')}, svg('plus'), 'Внести доход')),
       ms.length > 0 && [el('h2', {}, 'По месяцам'), el('div.card', {}, [...ms].reverse().map(m => {
         const v = (got[m] || 0) - (spend[m] || 0), s = spend[m] || 0;
-        const text = mid(MONTHS[m.slice(5) - 1] + (m === now ? ', пока' : ''), el('span', {className: got[m] ? '' : 'now'}, got[m] ? 'доход ' + round(got[m]) + ', расходы ' + round(s) : 'доход не внесён, расходы ' + round(s)));
+        const text = mid(MONTHS[m.slice(5) - 1] + (m === now ? ', ещё идёт' : ''), el('span', {className: got[m] ? '' : 'now'}, got[m] ? 'доход ' + round(got[m]) + ', расходы ' + round(s) : 'доход не внесён, расходы ' + round(s)));
         if (got[m]) { const f = el('i'), b = el('div.bar', {}, f); f.style.width = Math.min(100, s / got[m] * 100) + '%'; b.style.setProperty('--c', v < 0 ? 'var(--bad)' : 'var(--mute)'); text.append(b); }
-        return el('button.item', {onclick: () => incomeSheet(m)}, text, el('span.sum', {className: 'sum' + (got[m] ? v < 0 ? ' minus' : ' plus' : '')}, got[m] ? signed(v) : 'внести'), svg('chevron-right'));
+        return el('button.item', {onclick: () => incomeSheet(m)}, text, el('span.sum', {className: 'sum' + (got[m] ? v < 0 ? ' minus' : m === now ? '' : ' plus' : '')}, ...[!got[m] ? 'внести' : m === now && v >= 0 ? [round(v), el('small', {}, 'осталось')] : signed(v)].flat()), svg('chevron-right'));
       }))],
       known.length > 0 && known.length < ms.length && el('p.mute', {}, 'Месяцы без дохода в сумму не входят.')];
   }
@@ -792,7 +790,7 @@
       return el(m === fMonth ? 'button.on' : 'button', {ariaLabel: monthTitle(m) + ': ' + round(v), onclick: () => { fMonth = fMonth === m ? '' : m; render(true); }}, el('small', {}, v ? Math.round(v).toLocaleString('de-DE') : ''), bar, el('span', {}, MONTHS[m.slice(5) - 1].slice(0, 3)), el('span.yr', {}, i === 0 || m.slice(5) === '01' ? m.slice(0, 4) : '\u00a0'));
     }));
     if (ms.length > 12) requestAnimationFrame(() => { const t = bars.querySelector('.on'); bars.scrollLeft = t ? t.offsetLeft - bars.clientWidth / 2 : bars.scrollWidth; });
-    return [el('p.total', {}, eur(sum)), el('div.mute', {}, (fMonth ? monthTitle(fMonth) : period.text) + ', ' + plural(rows.length, 'трата', 'траты', 'трат') + (fMonth || ms.length < 2 ? '' : ', в среднем ' + round(sum / ms.length) + ' в месяц')),
+    return [el('p.total', {}, eur(sum)), el('div.mute', {}, (fMonth ? monthTitle(fMonth) : period.text) + ', ' + plural(count(rows), 'трата', 'траты', 'трат') + (fMonth || ms.length < 2 ? '' : ', в среднем ' + round(sum / ms.length) + ' в месяц')),
       ms.length > 1 && bars,
       !filter && split.length > 1 && [el('h2', {}, 'По категориям'), el('div.card', {}, split.map(([c, v]) => {
         const m = mid(c), fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.max(1, v / max * 100) + '%'; bar.style.setProperty('--c', GROUPS[groupOf(c)][0]); m.append(bar);
@@ -800,33 +798,35 @@
       }))]].flat(2).filter(Boolean);
   }
 
+  function groupList(rows, sum) {
+    const groups = {}, before = {};
+    rows.forEach(r => { const g = groups[groupOf(r.category)] = groups[groupOf(r.category)] || {sum: 0, cats: {}}; g.sum += r.amount; g.cats[r.category] = (g.cats[r.category] || 0) + r.amount; });
+    [1, 2, 3].forEach(n => monthRows(shift(month, -n)).forEach(r => { const g = groupOf(r.category); before[g] = (before[g] || 0) + r.amount / 3; }));
+    const list = Object.entries(groups).sort((a, b) => b[1].sum - a[1].sum), max = Math.max(1, ...list.map(g => g[1].sum));
+    if (!list.length) return el('div.card.empty', {style: 'margin-top:14px'}, 'В этом месяце трат нет. Запишите первую кнопкой «плюс».');
+    return el('div.card', {style: 'margin-top:10px'}, list.map(([g, x]) => {
+      const m = mid(g, before[g] ? 'обычно ' + round(before[g]) : null), fill = el('i'), bar = el('div.bar', {}, fill), cats = Object.entries(x.cats).sort((a, b) => b[1] - a[1]);
+      fill.style.width = Math.max(1, x.sum / max * 100) + '%'; bar.style.setProperty('--c', GROUPS[g][0]); m.append(bar);
+      return fold('g-' + g, GROUPS[g][1], g, m, el('span.sum', {}, round(x.sum), el('small', {}, Math.round(x.sum / sum * 100) + ' %')), () => [...cats.map(([c, v]) => el('button.item', {onclick: () => push(() => { query = ''; go('list', c); })}, icon(c), mid(c), el('span.sum', {}, eur(v)))),
+        el('button.item', {onclick: () => push(() => { query = ''; showList({group: g, period: lastMonths(12)}); })}, el('span.ic', {}, svg('chart-column')), mid(el('span', {style: 'color:var(--accent);font-size:15px'}, 'Смотреть за 12 месяцев')))]);
+    }));
+  }
+
   const views = {
     home() {
-      const seg = el('div.seg', {}, [['spend', 'Расходы'], ['save', 'Накопления']].map(([v, t]) => el(v === homeTab ? 'button.on' : 'button', {onclick: () => { homeTab = v; render(); $('view').scrollTop = 0; }}, t)));
+      const seg = el('div.seg', {}, [['cats', 'Категории'], ['groups', 'Группы'], ['save', 'Накопления']].map(([v, t]) => el(v === homeTab ? 'button.on' : 'button', {onclick: () => { homeTab = v; if (v !== 'save') store.set('home', v); render(); $('view').scrollTop = 0; }}, t)));
       if (homeTab === 'save') return [seg, saveView()];
-      const got = total(incomes(month));
-      const rows = monthRows(month), sum = total(rows), groups = {}, before = {};
-      rows.forEach(r => { const g = groups[groupOf(r.category)] = groups[groupOf(r.category)] || {sum: 0, cats: {}}; g.sum += r.amount; g.cats[r.category] = (g.cats[r.category] || 0) + r.amount; });
-      [1, 2, 3].forEach(n => monthRows(shift(month, -n)).forEach(r => { const g = groupOf(r.category); before[g] = (before[g] || 0) + r.amount / 3; }));
-      const list = Object.entries(groups).sort((a, b) => b[1].sum - a[1].sum), max = Math.max(1, ...list.map(g => g[1].sum)), due = data.plan.filter(isDue);
-      const end = shift(month, 2) <= today().slice(0, 7) ? shift(month, 2) : month > today().slice(0, 7) ? month : today().slice(0, 7);
+      const got = total(incomes(month)), here = today().slice(0, 7), rows = monthRows(month), sum = total(rows), due = data.plan.filter(isDue), left = got - sum;
+      const lead = el('button.lead', {onclick: () => incomeSheet(month)}, el('span', {className: got && left < 0 ? 'over' : ''}, ...(!got ? ['Внести доход за ' + inMonth(month)] : month > here ? ['Доход ', el('b', {}, round(got)), ' в плане'] : left < 0 ? ['Больше дохода на ', el('b', {}, round(-left))] : [month === here ? 'Осталось ' : 'Отложено ', el('b', {}, round(left)), ' из дохода ' + round(got)])), svg('chevron-right'));
+      const end = shift(month, 2) <= here ? shift(month, 2) : month > here ? month : here;
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
-        seg, el('p.total', {}, eur(sum)), el('div.mute', {}, plural(rows.length, 'трата', 'траты', 'трат') + ' за месяц'),
-        el('button.earn', {onclick: () => incomeSheet(month)}, svg('wallet'), got && month > today().slice(0, 7) ? el('span', {}, 'Доход ' + round(got) + ' в плане') : got ? el('span', {}, 'Доход ' + round(got) + ', ' + (got >= sum ? 'отложено ' : 'перерасход ') + round(Math.abs(got - sum))) : el('span', {}, 'Внести доход за ' + inMonth(month)), svg('chevron-right')),
-        el('div.months', {}, six.map(([m, v]) => { const i = el('i'); i.style.height = v / top * 46 + 'px'; return el(m === month ? 'button.on' : 'button', {ariaLabel: monthTitle(m) + ': ' + round(v), onclick: () => { month = m; render(); }}, i, MONTHS[m.slice(5) - 1].slice(0, 3)); })),
-        due.length > 0 && el('button.notice', {onclick: () => push(() => { month = today().slice(0, 7); planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
+        seg, el('p.total', {}, eur(sum)), el('div.mute', {}, plural(count(rows), 'трата', 'траты', 'трат') + ' ' + during(month)), lead,
+        due.length > 0 && el('button.notice', {style: 'margin-top:6px', onclick: () => push(() => { month = here; planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
-        el('div.seg.small', {}, [[false, 'Категории'], [true, 'Группы']].map(([v, t]) => el(v === byGroups ? 'button.on' : 'button', {onclick: () => { byGroups = v; store.set('groups', v); render(); }}, t))),
-        !byGroups ? rows.length || budgeted(month).length ? rings(rows) : el('div.card.empty', {}, 'В этом месяце трат нет. Запишите первую кнопкой «плюс».') :
-        list.length ? el('div.card', {}, list.map(([g, x]) => {
-          const m = mid(g, before[g] ? 'обычно ' + round(before[g]) : null), fill = el('i'), bar = el('div.bar', {}, fill), cats = Object.entries(x.cats).sort((a, b) => b[1] - a[1]);
-          fill.style.width = Math.max(1, x.sum / max * 100) + '%'; bar.style.setProperty('--c', GROUPS[g][0]); m.append(bar);
-          return el(open.has(g) ? 'div.grp.open' : 'div.grp', {}, el('button.item', {ariaExpanded: String(open.has(g)), onclick: () => { open.has(g) ? open.delete(g) : open.add(g); render(); }}, disc(GROUPS[g][1]), m,
-            el('span.sum', {}, round(x.sum), el('small', {}, Math.round(x.sum / sum * 100) + ' %')), el('span.turn', {}, svg('chevron-right'))),
-            open.has(g) && el('div.sub', {}, cats.map(([c, v]) => el('button.item', {onclick: () => push(() => { query = ''; go('list', c); })}, icon(c), mid(c), el('span.sum', {}, eur(v)))),
-              el('button.item', {onclick: () => push(() => { query = ''; showList({group: g, period: lastMonths(12)}); })}, el('span.ic', {}, svg('chart-column')), mid(el('span', {style: 'color:var(--accent);font-size:15px'}, 'Смотреть за 12 месяцев')))));
-        })) : el('div.card.empty', {}, 'В этом месяце трат нет. Запишите первую кнопкой «плюс».')
+        homeTab === 'groups' ? groupList(rows, sum) : rings(rows),
+        el('h2', {}, 'Расходы по месяцам'),
+        el('div.months', {}, six.map(([m, v]) => { const i = el('i'); i.style.height = v / top * 46 + 'px'; return el(m === month ? 'button.on' : 'button', {ariaLabel: monthTitle(m) + ': ' + round(v), onclick: () => { month = m; render(); $('view').scrollTop = 0; }}, i, MONTHS[m.slice(5) - 1].slice(0, 3)); }))
       ];
     },
     list() {
@@ -838,12 +838,8 @@
       funnel.classList.toggle('on', !!(period || fGroup || filter));
       // Полоска дней месяца: точка = в этот день есть траты
       const drawStrip = () => {
-        const has = new Set(all.filter(r => r.date.slice(0, 7) === month && fit(r)).map(r => r.date)), last = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate();
-        strip.replaceChildren(...Array.from({length: last}, (_, i) => {
-          const d = month + '-' + String(i + 1).padStart(2, '0');
-          return el('button', {className: (d === listDay ? 'on ' : '') + (d === today() ? 'today ' : '') + (d > today() ? 'future ' : '') + (has.has(d) ? 'has' : ''), ariaPressed: String(d === listDay), ariaLabel: shortDay(d) + (has.has(d) ? ', есть траты' : ''),
-            onclick: () => { listDay = listDay === d ? '' : d; drawStrip(); draw(); $('view').scrollTop = 0; }}, el('small', {}, WEEK[(at(d).getDay() + 6) % 7]), el('b', {}, String(i + 1)), el('i'));
-        }));
+        const has = new Set(all.filter(r => r.date.slice(0, 7) === month && fit(r)).map(r => r.date));
+        fillStrip(strip, d => has.has(d) ? ' ' : '', listDay, d => { listDay = listDay === d ? '' : d; drawStrip(); draw(); $('view').scrollTop = 0; }, ', есть траты');
       };
       const draw = () => {
         const q = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -855,12 +851,12 @@
         const show = rows.slice(0, 150), by = {}, sums = {};
         rows.forEach(r => sums[r.date] = (sums[r.date] || 0) + r.amount);
         show.forEach(r => (by[r.date] = by[r.date] || []).push(r));
-        note.textContent = plural(rows.length, 'трата', 'траты', 'трат') + ' на ' + eur(total(rows)) + (q.length ? ' за всё время' : listDay ? ' за ' + shortDay(listDay) : ' за месяц');
+        note.textContent = plural(count(rows), 'трата', 'траты', 'трат') + ' на ' + eur(total(rows)) + (q.length ? ' за всё время' : listDay ? ' за ' + shortDay(listDay) : ' за месяц');
         const lim = filter && !q.length && !listDay && !period ? budgetOf(filter, month) : 0;
         if (lim) note.append(el('span', {className: total(rows) > lim + .5 ? 'over' : ''}, '. Бюджет ' + round(lim) + ', ' + leftText(lim, total(rows))));
         const year = d => (q.length || period) && d.slice(0, 4) !== today().slice(0, 4) ? ' ' + d.slice(0, 4) : '';
         box.replaceChildren(
-          ...Object.keys(by).sort().reverse().flatMap(d => [el('h2', {}, dayTitle(d) + year(d), el('span', {}, eur(sums[d]))), el('div.card', {}, by[d].map(r => r.wait ? rowItem(r) : swipe(rowItem(r), {left: {icon: 'trash-2', text: 'Удалить', cls: 'bad', fn: () => removeRow(r)}})))]),
+          ...Object.keys(by).sort().reverse().flatMap(d => [el('h2', {}, dayTitle(d) + year(d), el('span', {}, eur(sums[d]))), el('div.card', {}, rowList(by[d]))]),
           ...(rows.length > show.length ? [el('div.empty', {}, 'Показаны последние 150. Уточните поиск, чтобы увидеть остальные.')] : []),
           ...(rows.length ? [] : [el('div.empty', {}, q.length ? 'Ничего не найдено' : period ? 'За этот период трат нет' : listDay ? 'В этот день трат нет' : 'В этом месяце трат нет')]));
       };
@@ -883,20 +879,33 @@
       if (planAll) {
         const per = data.plan.reduce((s, p) => s + (p.every ? p.amount / p.every : 0), 0);
         const rep = data.plan.filter(p => p.every).sort((a, b) => b.amount / b.every - a.amount / a.every), once = data.plan.filter(p => !p.every);
-        const card = l => el('div.card', {}, l.map(p => el('button.item', {onclick: () => planSheet(p)}, icon(p.category), mid(p.name, everyText(p) + ', ' + at(p.date).toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'}) + (p.auto ? ', автоматически' : '')), el('span.sum', {}, eur(p.amount), p.every > 1 && el('small', {}, round(p.amount / p.every) + ' в месяц')))));
+        const next = p => at(p.date).toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'});
+        const card = l => el('div.card', {}, l.map(p => el('button.item', {onclick: () => planSheet(p)}, icon(p.category), mid(p.name, (p.every ? everyText(p) + ', ' : '') + next(p)), el('span.sum', {}, eur(p.amount), p.every > 1 && el('small', {}, round(p.amount / p.every) + ' в месяц')), svg('chevron-right'))));
+        const part = (t, l) => l.length > 0 && [el('h2', {}, t), card(l)];
         return [seg, el('p.total', {}, eur(per)), el('div.mute', {}, 'в среднем в месяц, ' + round(per * 12) + ' в год'),
-          rep.length > 0 && [el('h2', {}, 'Повторяются'), card(rep)], once.length > 0 && [el('h2', {}, 'Разовые'), card(once)],
+          part('Нужно подтверждать', rep.filter(p => !p.auto)), part('Записываются сами', rep.filter(p => p.auto)), part('Разовые', once),
           !data.plan.length && el('div.empty', {}, 'Добавьте аренду, страховку или подписку, и приложение напомнит о дате.'), add];
       }
-      const items = occurrences(month), paid = paidGroups().filter(x => x.date.slice(0, 7) === month), left = items.reduce((s, o) => s + o.p.amount, 0), done = paid.reduce((s, x) => s + x.sum, 0);
-      const on = o => !day || o.date === day, late = items.filter(o => on(o) && days(o.date) < 0), now = items.filter(o => on(o) && days(o.date) === 0), soon = items.filter(o => on(o) && days(o.date) > 0 && days(o.date) <= 7), later = items.filter(o => on(o) && days(o.date) > 7), ok = paid.filter(on);
-      const part = (cls, t, l, f) => l.length > 0 && [el(cls ? 'h2.' + cls : 'h2', {}, t, el('span', {}, eur(l.reduce((s, o) => s + (o.p ? o.p.amount : o.sum), 0)))), el('div.card', {}, l.map(f))];
-      const fill = el('i'); fill.style.width = (left + done ? done / (left + done) * 100 : 0) + '%';
-      const bar = el('div.bar', {}, fill); bar.style.setProperty('--c', 'var(--ok)');
-      return [seg, el('p.total', {}, eur(left)), el('div.mute', {}, left ? 'осталось оплатить' + (done ? ', уже оплачено ' + eur(done) : '') : done ? 'всё оплачено, ' + eur(done) : 'платежей нет'), bar, flick(calendar(items, paid), goMonth),
-        day && el('button.chip', {style: 'margin-top:12px', onclick: () => { day = ''; render(); }}, shortDay(day), svg('x')),
-        part('late', 'Просрочено', late, dueRow), part('now', 'Сегодня', now, dueRow), part('', 'Ближайшие 7 дней', soon, dueRow), part('', 'Позже', later, dueRow), part('done', 'Оплачено', ok, paidRow),
-        day && ![late, now, soon, later, ok].some(l => l.length) && el('div.empty', {}, 'В этот день платежей нет'), add];
+      const items = occurrences(month), paid = paidGroups().filter(x => x.date.slice(0, 7) === month), left = items.reduce((s, o) => s + o.p.amount, 0), done = paid.reduce((s, x) => s + x.sum, 0), cur = month === today().slice(0, 7);
+      const marks = {}; paid.forEach(x => marks[x.date] = 'done');
+      [...items].reverse().forEach(o => marks[o.date] = days(o.date) < 0 ? 'late' : days(o.date) === 0 ? 'now' : 'next');
+      const dates = Object.keys(marks).filter(d => d.slice(0, 7) === month); // все платежи в один день: полоска дней не нужна
+      if (!dates.includes(day) || dates.length < 2) day = '';
+      const on = o => !day || o.date === day, late = items.filter(o => on(o) && days(o.date) < 0), now = items.filter(o => on(o) && days(o.date) === 0), soon = items.filter(o => on(o) && days(o.date) > 0), ok = paid.filter(on);
+      const part = (cls, t, l) => l.length > 0 && [el(cls ? 'h2.' + cls : 'h2', {}, t, el('span', {}, eur(l.reduce((s, o) => s + o.p.amount, 0)))), el('div.card', {}, l.map(dueRow))];
+      const head = left ? [el('p.total', {}, eur(left)), el('div.mute', {}, 'осталось оплатить ' + during(month) + (done ? ', оплачено ' + eur(done) : ''))]
+        : done ? [el('p.total.word', {}, svg('check'), 'Всё оплачено'), el('div.mute', {}, plural(paid.length, 'платёж', 'платежа', 'платежей') + ' на ' + eur(done) + ' ' + during(month))]
+        : [el('p.total.word', {}, 'Платежей нет'), el('div.mute', {}, during(month))];
+      const fill = el('i'), bar = el('div.bar', {}, fill), strip = el('div.strip', {style: 'margin-top:14px'}), ahead = cur && !left ? occurrences(shift(month, 1)) : [];
+      fill.style.width = (left + done ? done / (left + done) * 100 : 0) + '%'; bar.style.setProperty('--c', 'var(--ok)');
+      if (dates.length > 1) {
+        fillStrip(strip, d => marks[d], day, d => { const x = strip.scrollLeft; day = day === d || !marks[d] ? '' : d; planAt = x; render(true); }, ', есть платежи');
+        requestAnimationFrame(() => { const t = strip.querySelector('.on, .late, .now, .next') || strip.querySelector('.today'); strip.scrollLeft = planAt != null ? planAt : t ? t.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + 24 : 0; planAt = null; });
+      }
+      return [seg, head, left > 0 && done > 0 && bar, dates.length > 1 && strip,
+        part('late', 'Просрочено', late), part('now', 'Сегодня', now), part('', 'Предстоит', soon),
+        ahead.length > 0 && !day && part('', 'Следующие, ' + inMonth(shift(month, 1)), ahead),
+        ok.length > 0 && el('div.card.fold', {}, fold('paid', 'check', 'Оплачено', plural(ok.length, 'платёж', 'платежа', 'платежей'), el('span.sum', {}, eur(ok.reduce((s, x) => s + x.sum, 0))), () => ok.map(paidRow), '.wide')), add];
     },
     cats() {
       const seg = el('div.seg', {}, [['budget', 'Бюджет'], ['cats', 'Категории']].map(([v, t]) => el(v === catsTab ? 'button.on' : 'button', {onclick: () => { catsTab = v; render(); $('view').scrollTop = 0; }}, t)));
@@ -909,12 +918,11 @@
   };
 
   const WEEK = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-  let stale = false, shown = '', listDay = '', stripAt = {};
+  let planAt = null, stale = false, shown = '', listDay = '', stripAt = {};
   $('view').addEventListener('focusout', () => setTimeout(() => { if (stale) render(); }, 80));
   function render(force) {
     const same = shown === tab;
     shown = tab;
-    if (same && dragging) { stale = true; return; }
     document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (stack[0] || {tab}).tab));
     $('crumb').hidden = !stack.length;
     if (stack.length) { $('crumb').firstElementChild.replaceChildren(svg('chevron-left'), el('span', {}, nameOf(stack[stack.length - 1]))); $('crumb').children[1].textContent = nameOf({tab, filter, fGroup}); }
@@ -927,7 +935,7 @@
       if (entry.nodes[1].parentNode !== $('view')) $('view').replaceChildren(...entry.nodes);
       return;
     }
-    if (force !== true && same && document.activeElement.closest('#view .lim2 label, #view .search')) { stale = true; return; }
+    if (force !== true && same && document.activeElement.closest('#view .search')) { stale = true; return; }
     stale = false;
     if (!data) return $('view').replaceChildren(el('div.empty', {}, loadError || 'Загружаю траты…'), ...(loadError ? [el('div.acts', {}, el('button.btn', {onclick: () => { loadError = ''; render(); refresh(); }}, 'Повторить'))] : []));
     const yearly = tab === 'home' && homeTab === 'save';
@@ -959,7 +967,7 @@
     const first = stack[0];
     if (first) rewind(stack.length);
     if (first && first.tab === t) return restore(first);
-    query = ''; day = '';
+    query = ''; day = ''; planAll = false; catsTab = 'budget'; if (homeTab === 'save') homeTab = store.get('home', 'cats');
     if (t === 'plan' || t === 'cats' || month > today().slice(0, 7)) month = today().slice(0, 7);
     go(t); if (t === 'add') entry.focus();
   }
@@ -988,16 +996,22 @@
   }
   function picker(current, every, picked) {
     const box = el('div.grid');
+    let all = !!every;
     const load = () => { const u = byUse(); return every ? [...u, ...Object.keys(meta.groups || {}).filter(c => !u.includes(c) && !['Fuel', 'Anderes', 'Sammelbuchung'].includes(c))] : u; };
     let names = load(), size = meta.categories.length, sorted = !!meta.sorted;
     const p = {box, value: current || '', touched: !!current, set(c) { p.value = c; draw(); }, order() { names = load(); }};
     const draw = () => {
       if (p.drag) return;
       if (meta.sorted || sorted !== !!meta.sorted || size !== meta.categories.length) { names = load(); sorted = !!meta.sorted; size = meta.categories.length; }
-      const all = names.includes(p.value) || !p.value ? names : [p.value, ...names];
-      box.replaceChildren(...all.map(c => el(c === p.value ? 'button.on' : 'button', {title: c, onclick: () => { if (p.moved) return; p.touched = true; if (picked) return picked(c); p.set(c === p.value ? '' : c); }}, icon(c), el('em', {}, c))),
-        el('button.plus', {onclick: () => newCategory(p)}, disc('plus'), el('em', {}, 'Новая')));
+      const list = names.includes(p.value) || !p.value ? names : [p.value, ...names], short = !all && list.length > TOP + 2;
+      let see = short ? list.slice(0, TOP) : list;
+      if (short && p.value && !see.includes(p.value)) see = [...see.slice(0, -1), p.value]; // выбранная всегда видна
+      box.replaceChildren(...see.map(c => el(c === p.value ? 'button.on' : 'button', {title: c, onclick: () => { if (p.moved) return; p.touched = true; if (picked) return picked(c); p.set(c === p.value ? '' : c); }}, icon(c), el('em', {}, c))),
+        short ? el('button.plus', {onclick: () => { all = true; draw(); }}, disc('ellipsis'), el('em', {}, 'Ещё ' + (list.length - TOP))) : el('button.plus', {onclick: () => newCategory(p)}, disc('plus'), el('em', {}, 'Новая')),
+        !every && !short && list.length > TOP + 2 && el('button.plus', {onclick: () => { all = false; draw(); box.scrollTop = 0; }}, disc('chevron-up'), el('em', {}, 'Свернуть')));
+      [...box.childNodes].forEach(n => n.nodeType === 3 && n.remove());
     };
+    p.fold = () => { all = !!every; };
     if (!every) sortable(p, draw);
     p.pick = n => { p.touched = true; if (picked) return picked(n); p.set(n); };
     draw();
@@ -1014,7 +1028,7 @@
       tiles.splice(tiles.indexOf(tile), 1); tiles.splice(to, 0, tile);
       tiles.forEach((b, i) => b.style.order = i);
     };
-    const scroller = () => box.scrollHeight > box.clientHeight + 1 ? box : $('sheetBody');
+    const scroller = () => box.scrollHeight > box.clientHeight + 1 ? box : box.closest('#sheetBody') || box;
     const edge = () => { // у края список прокручивается сам
       const s = scroller(), r = s.getBoundingClientRect();
       const d = y < r.top + 36 ? -6 : y > r.bottom - 36 ? 6 : 0;
@@ -1027,7 +1041,7 @@
       const r = tile.getBoundingClientRect();
       ghost = tile.cloneNode(true); ghost.className = 'ghost';
       Object.assign(ghost.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px'});
-      box.lastElementChild.style.order = 9999;
+      box.querySelectorAll('.plus').forEach(b => b.style.order = 9999);
       tiles.forEach((b, i) => b.style.order = i);
       const g = el('div.grid.lift', {}, ghost); document.body.append(g); tile.classList.add('hole');
       if (navigator.vibrate) navigator.vibrate(10);
@@ -1038,8 +1052,9 @@
       if (!p.drag) { tile = null; return; }
       cancelAnimationFrame(raf); ghost.parentNode.remove(); p.drag = false; tile = null;
       setTimeout(() => p.moved = false, 60);
-      const names = tiles.map(b => b.title), before = [...meta.categories], was = !!meta.sorted, shown = [...box.children].map(b => b.title).filter(c => meta.categories.includes(c));
+      let names = tiles.map(b => b.title); const before = [...meta.categories], was = !!meta.sorted, shown = [...box.children].map(b => b.title).filter(c => meta.categories.includes(c));
       if (!ok || names.join('|') === shown.join('|')) return draw();
+      names = [...names, ...byUse().filter(c => !names.includes(c))]; // скрытые под «Ещё» остаются следом
       const set = (n, sorted) => () => { meta.categories = n; meta.sorted = sorted; };
       mutate('sortCategories', {names}, set(names, true), 'Порядок сохранён', () => mutate('sortCategories', {names: was ? before : []}, set(before, was), 'Порядок возвращён'));
       draw();
@@ -1110,7 +1125,7 @@
     };
     sheet('Изменить трату',
       [amount, cat.box, el('label', {}, 'Магазин'), merchant, el('label', {}, 'Комментарий'), comment, el('label', {}, 'Дата'), date],
-      [removeBtn(() => { close(); mutate('delete', {id: r.id}, () => { data.all = data.all.filter(x => x[5] !== r.id); }, 'Удалено'); }), el('button.btn.main', {onclick: save}, 'Сохранить')]);
+      [removeBtn(() => { close(); removeRow(r); }), el('button.btn.main', {onclick: save}, 'Сохранить')]);
   }
 
   function removeBtn(fn) {
@@ -1123,7 +1138,8 @@
     b.dataset.tab = t; if (t === 'add') b.ariaLabel = name;
     return b;
   }));
-  flick($('view'), goMonth, () => !data || !(tab === 'home' || (tab === 'cats' && catsTab === 'budget')));
+  // Один смысл на всех экранах с месяцем: вбок = другой месяц
+  flick($('view'), goMonth, e => !data || $('monthName').parentNode.hidden || query || e.target.closest('.strip, .months.many'));
   { let y0 = null; $('sheetHead').addEventListener('pointerdown', e => y0 = e.clientY); addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 > 60) close(); y0 = null; }); }
   $('crumb').firstElementChild.onclick = back;
   $('prev').append(svg('chevron-left')); $('next').append(svg('chevron-right')); $('sheetHead').lastElementChild.append(svg('x'));
