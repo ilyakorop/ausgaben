@@ -1241,18 +1241,16 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
       return [el('div.find', {}, el('div.search', {}, svg('search'), input, clear), funnel), chips, budget, strip, head, note, box];
     },
     plan() {
-      const seg = el('div.seg', {}, [[false, 'По месяцам'], [true, 'Все платежи']].map(([v, t]) => el(v === planAll ? 'button.on' : 'button', {onclick: () => { planAll = v; render(); }}, t)));
       const add = el('div.acts', {}, el('button.btn', {onclick: () => planSheet()}, svg('plus'), 'Новый платёж'));
-      if (planAll) {
-        const per = data.plan.reduce((s, p) => s + (p.every ? p.amount / p.every : 0), 0);
-        const rep = data.plan.filter(p => p.every).sort((a, b) => b.amount / b.every - a.amount / a.every), once = data.plan.filter(p => !p.every);
-        const next = p => at(p.date).toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'});
-        const card = l => el('div.card', {}, l.map(p => el('button.item', {onclick: () => planSheet(p)}, icon(p.category), mid(p.name, (p.every ? everyText(p) + ', ' : '') + next(p)), el('span.sum', {}, eur(p.amount), p.every > 1 && el('small', {}, round(p.amount / p.every) + ' в месяц')), svg('pencil'))));
-        const part = (t, l) => l.length > 0 && [el('h2', {}, t), card(l)];
-        return [seg, el('p.total', {}, eur(per)), el('div.mute', {}, 'в среднем в месяц, ' + round(per * 12) + ' в год'),
-          part('Нужно подтверждать', rep.filter(p => !p.auto)), part('Записываются сами', rep.filter(p => p.auto)), part('Разовые', once),
+      const rep = data.plan.filter(p => p.every).sort((a, b) => b.amount / b.every - a.amount / a.every), per = rep.reduce((s, p) => s + p.amount / p.every, 0);
+      if (planAll) { // отдельная страница: что повторяется и как это изменить
+        const once = data.plan.filter(p => !p.every), next = p => at(p.date).toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'});
+        const card = l => el('div.card', {style: 'margin-top:14px'}, l.map(p => el('button.item', {onclick: () => planSheet(p)}, icon(p.category), mid(p.name, [p.every > 1 && everyText(p), next(p), p.auto && 'автоматически'].filter(Boolean).join(', ')), el('span.sum', {}, eur(p.amount), p.every > 1 && el('small', {}, round(p.amount / p.every) + ' в месяц')), svg('pencil'))));
+        return [rep.length > 0 && [el('p.total', {}, round(per)), el('div.mute', {}, 'в среднем уходит в месяц, ' + round(per * 12) + ' в год'), card(rep)],
+          once.length > 0 && [el('h2', {}, 'Разовые'), card(once)],
           !data.plan.length && el('div.empty', {}, 'Добавьте аренду, страховку или подписку, и приложение напомнит о дате.'), add];
       }
+      const regular = data.plan.length > 0 && el('div.card', {style: 'margin-top:22px'}, el('button.item', {onclick: () => push(() => { planAll = true; go('plan'); })}, disc('repeat'), mid('Регулярные платежи', rep.length ? plural(rep.length, 'платёж', 'платежа', 'платежей') + ', в среднем ' + round(per) + ' в месяц' : 'список и изменение'), svg('chevron-right')));
       const items = occurrences(month), paid = paidGroups().filter(x => x.date.slice(0, 7) === month), left = items.reduce((s, o) => s + o.p.amount, 0), done = paid.reduce((s, x) => s + x.sum, 0);
       const marks = {}; paid.forEach(x => marks[x.date] = 'done');
       [...items].reverse().forEach(o => marks[o.date] = days(o.date) < 0 ? 'late' : days(o.date) === 0 ? 'now' : 'next');
@@ -1269,9 +1267,9 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
         fillStrip(strip, d => marks[d], day, d => { const x = strip.scrollLeft; day = day === d || !marks[d] ? '' : d; planAt = x; render(true); }, ', есть платежи');
         requestAnimationFrame(() => { const t = strip.querySelector('.on, .late, .now, .next') || strip.querySelector('.today'); strip.scrollLeft = planAt != null ? planAt : t ? t.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + 24 : 0; planAt = null; });
       }
-      return [seg, head, left > 0 && done > 0 && bar, dates.length > 1 && strip,
+      return [head, left > 0 && done > 0 && bar, dates.length > 1 && strip,
         part('late', 'Просрочено', late), part('now', 'Сегодня', now), part('', 'Предстоит', soon),
-        ok.length > 0 && el('div.card.fold', {}, fold('paid', 'check', 'Оплачено', plural(ok.length, 'платёж', 'платежа', 'платежей'), el('span.sum', {}, eur(ok.reduce((s, x) => s + x.sum, 0))), () => ok.map(paidRow), '.wide')), add];
+        ok.length > 0 && el('div.card.fold', {}, fold('paid', 'check', 'Оплачено', plural(ok.length, 'платёж', 'платежа', 'платежей'), el('span.sum', {}, eur(ok.reduce((s, x) => s + x.sum, 0))), () => ok.map(paidRow), '.wide')), add, regular];
     },
     budget() { return [budgetView()]; },
     cats() {
@@ -1295,7 +1293,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     shown = tab;
     document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (stack[0] || {tab}).tab));
     $('crumb').hidden = !stack.length;
-    if (stack.length) { $('crumb').firstElementChild.replaceChildren(svg('chevron-left'), el('span', {}, nameOf(stack[stack.length - 1]))); $('crumb').children[1].textContent = nameOf({tab, filter, fGroup}); }
+    if (stack.length) { $('crumb').firstElementChild.replaceChildren(svg('chevron-left'), el('span', {}, nameOf(stack[stack.length - 1]))); $('crumb').children[1].textContent = nameOf({tab, filter, fGroup, planAll}); }
     document.querySelector('header').hidden = !data || tab === 'add' || tab === 'cats' || (tab === 'plan' && planAll) || (tab === 'list' && !!period);
     $('gear').hidden = tab !== 'home' || stack.length > 0;
     const badge = (t, n) => { const d = document.querySelector('nav [data-tab=' + t + '] .dot'); d.hidden = !n; d.textContent = n; };
@@ -1316,7 +1314,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   }
   // ---------- Переходы вглубь: «‹ Обзор» возвращает на то же место; жест iPhone «назад» работает через history ----------
   let stack = [], skipPop = 0;
-  const nameOf = x => ({home: 'Обзор', list: x.filter || x.fGroup || 'Траты', plan: 'Платежи', cats: 'Настройки', budget: 'Бюджет', add: 'Добавить'})[x.tab];
+  const nameOf = x => ({home: 'Обзор', list: x.filter || x.fGroup || 'Траты', plan: x.planAll ? 'Регулярные' : 'Платежи', cats: 'Настройки', budget: 'Бюджет', add: 'Добавить'})[x.tab];
   const snap = () => ({tab, filter, fWho, fGroup, period, fMonth, listDay, month, query, homeTab, planAll, day, scroll: $('view').scrollTop});
   const slide = x => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches && $('view').animate) $('view').animate([{transform: 'translateX(' + x + 'px)', opacity: .3}, {transform: 'none', opacity: 1}], {duration: 170, easing: 'ease-out'}); };
   function push(next) {
