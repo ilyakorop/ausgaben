@@ -425,12 +425,23 @@
       sortPlan();
     }, 'Платёж возвращён');
   }
-  function confirmPlan(p, v) {
+  // Оплачена другая сумма: спрашиваем, менять ли платёж на будущее
+  function askAmount(p, v) {
+    const n = parseAmount(v), go = keep => () => { close(); confirmPlan(p, v, keep); };
+    if (!p.every || split(p) || Math.abs(n - p.amount) < .005) return go(false)();
+    sheet(p.name, [el('div.big', {}, eur(n)), el('p.mute', {style: 'text-align:center'}, 'Обычно ' + eur(p.amount) + '. Запомнить новую сумму на будущее?')],
+      [el('div.acts.tight', {style: 'flex:1;margin:0'}, el('button.btn', {onclick: go(false)}, 'Только в этот раз'), el('button.btn.main', {onclick: go(true)}, 'Запомнить'))]);
+  }
+  function confirmPlan(p, v, keep) {
     if (!parseAmount(v)) return toast('Введите сумму');
     const old = {...p}, id = planId(p, p.date);
     mutate('confirm', {id: p.id, date: p.date, amount: String(v)}, () => { 
       data.all.unshift(...(split(p) ? p.parts.map((x, k) => [today(), x.amount, x.category, '', p.name, id + '#' + k]) : [[today(), parseAmount(v), p.category, '', p.name, id]])); advance(p); },
-      'Оплачено: ' + old.name, () => unconfirm(id, old));
+      keep ? null : 'Оплачено: ' + old.name, () => unconfirm(id, old));
+    if (!keep) return;
+    const now = data.plan.find(x => x.id === p.id), put = o => () => { const t = data.plan.find(x => x.id === o.id); if (t) t.amount = o.amount; };
+    const o = {...now, amount: parseAmount(v)};
+    mutate('updatePlan', o, put(o), 'Оплачено: ' + old.name + '. Дальше ' + eur(o.amount), () => { unconfirm(id, old); mutate('updatePlan', old, put(old)); });
   }
   function skipPlan(p) {
     const old = {...p};
@@ -464,7 +475,7 @@
       el('p.mute', {}, shortDay(o.date) + ', ' + everyText(p).toLowerCase() + (p.auto ? '. Запишется автоматически утром этого дня.' : '') + (o.next ? '' : '. Отметить можно будет после платежа ' + shortDay(p.date) + '.')),
       el('div.acts', {}, el('button.btn', {onclick: () => planSheet(p)}, svg('pencil'), 'Изменить'),
         o.next && el('button.btn', {onclick: () => { close(); skipPlan(p); }}, svg('skip-forward'), 'Пропустить'))],
-      o.next ? [el('button.btn.main', {onclick: () => { const v = split(p) ? num(p.amount) : a.value; if (!parseAmount(v)) return toast('Введите сумму'); close(); confirmPlan(p, v); }}, svg('check'), days(o.date) > 0 ? 'Оплатить заранее' : 'Оплачено')] : []);
+      o.next ? [el('button.btn.main', {onclick: () => { const v = split(p) ? num(p.amount) : a.value; if (!parseAmount(v)) return toast('Введите сумму'); askAmount(p, v); }}, svg('check'), days(o.date) > 0 ? 'Оплатить заранее' : 'Оплачено')] : []);
   }
   const options = (list, value, set) => {
     const box = el('div.opts'), draw = () => box.replaceChildren(...list.map(([v, t]) => el(v === value ? 'button.on' : 'button', {onclick: () => { value = v; set(v); draw(); }}, t)));
@@ -506,14 +517,16 @@
         el('small', {}, WEEK[(at(d).getDay() + 6) % 7]), el('b', {}, String(i + 1)), el('i'));
     }));
   }
-  // Постоянные категории: траты целиком объясняются запланированными платежами. Значение = сколько запланировано на месяц
-  function fixedPlan(m, spend) {
+  // Постоянные категории: сумма на месяц берётся только из «Платежей».
+  // Свой бюджет заметно больше платежа (продукты + подписка на доставку) оставляет категорию повседневной
+  const covers = (plan, b) => b <= plan * 1.1 + .5;
+  function fixedPlan(m) {
     const now = {}, usual = {}, add = (o, c, v) => o[c] = (o[c] || 0) + v, parts = p => split(p) ? p.parts : [p];
     occurrences(m).forEach(o => parts(o.p).forEach(x => add(now, x.category, x.amount)));
     monthRows(m).forEach(r => { if (/^(plan|fix)-/.test(r.id)) add(now, r.category, r.amount); });
     data.plan.filter(p => p.every === 1).forEach(p => parts(p).forEach(x => add(usual, x.category, x.amount)));
     const out = {};
-    Object.entries({...usual, ...now}).forEach(([c, v]) => { const top = v * 1.1 + .5; if (v > 0 && (spend[c] || 0) <= top && budgetOf(c, m) <= top) out[c] = v; });
+    Object.entries({...usual, ...now}).forEach(([c, v]) => { if (v > 0 && covers(v, budgetOf(c, m))) out[c] = v; });
     return out;
   }
 
@@ -609,11 +622,11 @@
     return el('button.ring' + (b ? over ? '.over' : near ? '.near' : '.ok' : '.free'), {title: c, ariaLabel: c + ': потрачено ' + round(v) + (b ? ' из ' + round(b) + (over ? ', бюджет превышен' : '') : ', без бюджета'), onclick: () => push(() => { query = ''; go('list', c); })},
       el('span.disc', {}, g, svg(iconName(c))), el('em', {}, c), el('span.of', {}, el('b', {}, Math.round(v).toLocaleString('de-DE')), b ? ' / ' + Math.round(b).toLocaleString('de-DE') : ' €'));
   }
-  const goal = (c, m, fix) => budgetOf(c, m) || fix[c] || 0;
+  const goal = (c, m, fix) => fix[c] || budgetOf(c, m);
   const ratio = (v, b) => el('span', {}, Math.round(v).toLocaleString('de-DE'), el('span.mute2', {}, ' / ' + round(b)));
   function rings(rows) {
     const v = {}; rows.forEach(r => v[r.category] = (v[r.category] || 0) + r.amount);
-    const fix = fixedPlan(month, v), B = c => goal(c, month, fix), sum = (l, f) => l.reduce((s, c) => s + f(c), 0), V = c => v[c] || 0;
+    const fix = fixedPlan(month), B = c => goal(c, month, fix), sum = (l, f) => l.reduce((s, c) => s + f(c), 0), V = c => v[c] || 0;
     const have = budgeted(month).filter(c => !fix[c]).sort((a, b) => V(b) / B(b) - V(a) / B(a) || B(b) - B(a)), rest = Object.keys(v).filter(c => !fix[c] && !B(c)).sort((a, b) => v[b] - v[a]), fixed = Object.keys(fix).sort((a, b) => B(b) - B(a));
     const wait = fixed.filter(c => V(c) < .5), over = fixed.filter(c => V(c) > B(c) + .5), plan = sum(have, B), used = sum(have, V);
     return [el('h2', {}, 'Повседневные', edit()), el('div.mute.legend', {}, have.length ? 'потрачено ' + round(used) + ' из ' + round(plan) + ', ' + leftText(plan, used) : 'Задайте сумму на месяц, и кольцо покажет, сколько уже потрачено'), have.length > 0 && el('div.rings', {}, have.map(c => ring(c, V(c), B(c)))),
@@ -641,13 +654,13 @@
   function budgetView() {
     const m = month, avg = usualSpend(m), v = {}, here = today().slice(0, 7), ahead = m > here;
     monthRows(m).forEach(r => v[r.category] = (v[r.category] || 0) + r.amount);
-    const fix = fixedPlan(m, v), B = c => goal(c, m, fix), V = c => v[c] || 0, sum = (l, f) => l.reduce((s, c) => s + f(c), 0);
+    const fix = fixedPlan(m), B = c => goal(c, m, fix), V = c => v[c] || 0, sum = (l, f) => l.reduce((s, c) => s + f(c), 0);
     const have = budgeted(m).filter(c => !fix[c]).sort((a, b) => B(b) - B(a)), fixed = Object.keys(fix).sort((a, b) => B(b) - B(a)), rest = meta.categories.filter(c => !B(c)).sort((a, b) => (avg[b] || 0) - (avg[a] || 0));
     const row = c => {
       const b = B(c), x = V(c), one = onlyLimit(c, m), over = x > b + .5;
-      const text = mid(c, one ? el('span', {className: 'now'}, 'только ' + during(m) + (lastLimit(c, m) ? ', обычно ' + round(lastLimit(c, m)) : '')) : !b ? avg[c] >= 1 ? 'обычно тратите ' + round(avg[c]) : null : ahead ? null : el('span', {className: over ? 'over' : ''}, fix[c] && !over ? x < .5 ? 'ещё не оплачено' : 'оплачено' : leftText(b, x)));
+      const text = mid(c, one && !fix[c] ? el('span', {className: 'now'}, 'только ' + during(m) + (lastLimit(c, m) ? ', обычно ' + round(lastLimit(c, m)) : '')) : !b ? avg[c] >= 1 ? 'обычно тратите ' + round(avg[c]) : null : ahead ? null : el('span', {className: over ? 'over' : ''}, fix[c] && !over ? x < .5 ? 'ещё не оплачено' : 'оплачено' : leftText(b, x)));
       if (b && !ahead) { const fill = el('i'), bar = el('div.bar', {}, fill); fill.style.width = Math.min(100, x / b * 100) + '%'; bar.style.setProperty('--c', over ? 'var(--bad)' : x > b * .85 && x < b - .5 ? 'var(--due)' : 'var(--ok)'); text.append(bar); }
-      return el('button.item', {onclick: () => limitSheet(c, avg[c] || 0, x, fix[c] || 0)}, icon(c), text, el('span.sum', {}, !b ? el('span.mute2', {}, 'задать') : ahead ? round(b) : ratio(x, b)), svg('chevron-right'));
+      return el('button.item', {onclick: () => fix[c] ? fixedSheet(c, avg[c] || 0, x, fix[c]) : limitSheet(c, avg[c] || 0, x, 0)}, icon(c), text, el('span.sum', {}, !b ? el('span.mute2', {}, 'задать') : ahead ? round(b) : ratio(x, b)), svg('chevron-right'));
     };
     const all = sum(have, B) + sum(fixed, B), used = sum(have, V) + sum(fixed, V), head = l => ahead ? round(sum(l, B)) : ratio(sum(l, V), sum(l, B));
     return [el('p.total', {}, round(all)), el('div.mute', {}, all ? 'бюджет на ' + inMonth(m) + (ahead ? '' : ', потрачено ' + round(used) + ', ' + leftText(all, used)) : 'Нажмите на категорию и впишите сумму на месяц'),
@@ -655,16 +668,24 @@
       fixed.length > 0 && el('div.card.fold', {}, fold('bfixed', 'repeat', 'Постоянные', plural(fixed.length, 'категория', 'категории', 'категорий'), el('span.sum', {}, head(fixed)), () => fixed.map(row), '.wide')),
       rest.length > 0 && el('div.card' + (fixed.length ? '' : '.fold'), {style: fixed.length ? 'border-top:0' : ''}, fold('brest', 'plus', 'Без бюджета', plural(rest.length, 'категория', 'категории', 'категорий'), null, () => rest.map(row), '.wide'))];
   }
+  function fixedSheet(c, avg, x, plan) {
+    const list = data.plan.filter(p => split(p) ? p.parts.some(y => y.category === c) : p.category === c), part = p => split(p) ? total(p.parts.filter(y => y.category === c)) : p.amount;
+    sheet(c, [el('div.big', {}, eur(plan)), el('p.mute', {style: 'text-align:center;margin:0 0 14px'}, 'Сумма ' + during(month) + ' берётся из «Платежей»' + (month <= today().slice(0, 7) ? ', потрачено ' + round(x) : '')),
+      list.length > 0 && el('div.card', {}, list.map(p => el('button.item', {onclick: () => planSheet(p)}, icon(split(p) ? 'Fixkosten' : p.category), mid(p.name, everyText(p) + ', с ' + shortDay(p.date)), el('span.sum', {}, eur(part(p))), svg('pencil')))),
+      el('p.mute', {}, 'Тратите на эту категорию и кроме платежа? Задайте бюджет больше ' + round(plan) + '.')].filter(Boolean),
+      [el('button.btn', {onclick: () => limitSheet(c, avg, x, plan)}, 'Задать бюджет больше')]);
+  }
   function limitSheet(c, avg, x, plan) {
-    const m = month, b = budgetOf(c, m), one = onlyLimit(c, m), amount = amountInput(b || plan);
+    const m = month, b = budgetOf(c, m), one = onlyLimit(c, m), amount = amountInput(plan ? 0 : b);
     const put = only => () => {
       const v = parseAmount(amount.value);
       if (!(v > 0)) { toast('Введите сумму'); return amount.focus(); }
+      if (plan && covers(plan, v)) return toast('Платежи уже на ' + round(plan) + ', введите больше');
       close(); if (v !== b || one) setLimit(c, v, m, only);
     };
     sheet('Бюджет: ' + c, [amount,
       el('p.mute', {style: 'text-align:center;margin:0 0 14px'}, [m <= today().slice(0, 7) && 'Потрачено ' + during(m) + ' ' + round(x), avg >= 1 && 'обычно ' + round(avg) + ' в месяц', plan > 0 && 'запланировано платежей на ' + round(plan)].filter(Boolean).join(', ')),
-      (b > 0 || one) && el('div.acts', {style: 'margin:0 0 6px'}, one ? el('button.btn', {onclick: () => { close(); putLimits(c, limitRows(c).filter(r => r !== one), c + ': снова обычный бюджет'); }}, svg('undo-2'), lastLimit(c, m) ? 'Вернуть обычный, ' + round(lastLimit(c, m)) : 'Убрать бюджет')
+      !plan && (b > 0 || one) && el('div.acts', {style: 'margin:0 0 6px'}, one ? el('button.btn', {onclick: () => { close(); putLimits(c, limitRows(c).filter(r => r !== one), c + ': снова обычный бюджет'); }}, svg('undo-2'), lastLimit(c, m) ? 'Вернуть обычный, ' + round(lastLimit(c, m)) : 'Убрать бюджет')
         : el('button.btn.bad', {onclick: () => { close(); setLimit(c, 0, m, false); }}, 'Убрать бюджет ' + since(m)))].filter(Boolean),
       [el('div.acts.tight', {style: 'flex:1;margin:0'}, el('button.btn', {onclick: put(true)}, 'Только ' + during(m)), el('button.btn.main', {onclick: put(false)}, since(m)[0].toUpperCase() + since(m).slice(1) + ' и дальше'))]);
     amount.onkeydown = e => { if (e.key === 'Enter') amount.blur(); };
