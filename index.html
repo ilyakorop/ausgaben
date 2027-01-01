@@ -116,8 +116,12 @@
   .fold{margin-top:22px}.tight .btn{font-size:15px;white-space:nowrap;padding:0 6px}.tight .btn.main{flex:1.2}
   .tick span svg{visibility:hidden}.tick:active span svg{visibility:visible}
   .grp .rings{padding:4px 0 16px}.grp .sub .row+.row,.grp .sub .item+.item{border-top:1px solid var(--line)}.sub.wide .item{padding:9px 4px;min-height:58px}.sub.wide .ic{width:34px}.sub.wide .ic svg.i{width:28px;height:28px}
-  .cap{font-size:15px;color:var(--mute);margin:8px 0 0}.ring .more{color:var(--accent)}.ring em.more{color:var(--accent)}
-  .lead{display:flex;align-items:center;gap:4px;min-height:44px;color:var(--mute);font-size:15px;text-align:left;width:100%}.lead b{color:var(--ink);font-weight:600}.lead .over b{color:var(--bad)}.lead svg.i{width:18px;height:18px;color:var(--accent)}
+  .ring .more{color:var(--accent)}.ring em.more{color:var(--accent)}
+  .flow{display:block;width:100%;text-align:left;padding:10px 0 2px;--f:var(--accent)}.flow.near{--f:var(--due)}.flow.over{--f:var(--bad)}
+  .ends{display:flex;justify-content:space-between;gap:12px}.ends small{display:block;font-size:14px;color:var(--mute)}.ends b{font:700 38px/1.15 var(--num);font-variant-numeric:tabular-nums}.ends .rest{text-align:right}.ends .rest b{color:var(--f)}
+  .tube{display:flex;gap:3px;height:14px;margin:10px 0 8px}.tube i,.tube::after{display:block;height:100%;border-radius:4px}.tube i{flex:none;max-width:100%;background:rgba(255,255,255,.34);border-radius:7px 3px 3px 7px}.tube::after{content:'';flex:1;min-width:0;background:var(--f);border-radius:3px 7px 7px 3px}
+  .tube.none i{display:none}.tube.none::after{border-radius:7px}.tube.full i{width:100%!important;border-radius:7px;background:var(--f)}.tube.full::after{display:none}
+  .foot2{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}.foot2 span{display:flex;align-items:center;gap:2px}.foot2 svg.i{width:18px;height:18px;color:var(--accent)}
   .mid.lim{align-self:center}.sum .mute2{color:var(--mute)}
   nav{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(8,18,24,.45);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
   nav button{display:grid;justify-items:center;gap:3px;font-size:12px;color:var(--mute);min-height:50px;align-content:center;position:relative}
@@ -844,18 +848,19 @@
     home() {
       const seg = el('div.seg', {}, [['cats', 'Категории'], ['groups', 'Группы'], ['save', 'Накопления']].map(([v, t]) => el(v === homeTab ? 'button.on' : 'button', {onclick: () => { homeTab = v; if (v !== 'save') store.set('home', v); render(); $('view').scrollTop = 0; }}, t)));
       if (homeTab === 'save') return [seg, saveView()];
-      const got = total(incomes(month)), here = today().slice(0, 7), rows = monthRows(month), sum = total(rows), due = data.plan.filter(isDue), left = got - sum;
-      const e = everyday(rows), cur = month === here, last = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate(), n = last - +today().slice(8) + 1, over = e.left < -.5;
-      const head = cur && e.plan ? [el('div.cap', {}, over ? 'Сверх бюджета на повседневное' : 'Можно потратить до конца месяца'), el(over ? 'p.total.minus' : 'p.total', {}, round(Math.abs(e.left))),
-          el('div.mute', {}, (over ? '' : 'около ' + round(e.left / n) + ' в день, ') + 'ещё ' + plural(n, 'день', 'дня', 'дней')), el('div.mute', {style: 'margin-top:10px'}, 'Потрачено всего ' + round(sum) + ', ' + plural(count(rows), 'трата', 'траты', 'трат'))]
-        : month > here ? [el('div.cap', {}, 'Бюджет на ' + inMonth(month)), el('p.total', {}, round(e.plan + e.sum(e.fixed, e.B))), el('div.mute', {}, 'повседневные ' + round(e.plan) + ', постоянные ' + round(e.sum(e.fixed, e.B)))]
-        : [el('div.cap', {}, 'Потрачено ' + during(month)), el('p.total', {}, round(sum)), el('div.mute', {}, plural(count(rows), 'трата', 'траты', 'трат') + (e.plan && !cur ? ', повседневные ' + round(e.plan - e.left) + ' из ' + round(e.plan) : ''))];
-      const lead = el('button.lead', {onclick: () => incomeSheet(month)}, el('span', {className: got && left < 0 ? 'over' : ''}, ...(!got ? ['Внести доход за ' + inMonth(month)] : month > here ? ['Доход ', el('b', {}, round(got)), ' в плане'] : left < 0 ? ['Больше дохода на ', el('b', {}, round(-left))] : [month === here ? 'Осталось ' : 'Отложено ', el('b', {}, round(left)), ' из дохода ' + round(got)])), svg('chevron-right'));
+      const got = total(incomes(month)), here = today().slice(0, 7), rows = monthRows(month), sum = total(rows), due = data.plan.filter(isDue);
+      // Индикатор дохода: слева потрачено (в будущем месяце запланировано), справа остаток
+      const e = everyday(rows), ahead = month > here, used = ahead ? Math.max(sum, e.plan + e.sum(e.fixed, e.B)) : sum, left = got - used, share = got ? Math.min(100, used / got * 100) : 0;
+      const fill = el('i'), part = (t, v, cls) => el('span', {className: cls || ''}, el('small', {}, t), el('b', {}, round(v))); fill.style.width = share + '%';
+      const head = el('button.flow' + (got && left < 0 ? '.over' : got && share > 90 ? '.near' : ''), {onclick: () => incomeSheet(month)},
+        el('span.ends', {}, part(ahead ? 'Запланировано' : 'Потрачено', used), got > 0 && part(left < 0 ? 'Больше дохода на' : ahead ? 'Свободно' : month === here ? 'Осталось' : 'Отложено', Math.abs(left), 'rest')),
+        got > 0 && el('span.tube' + (share < 1 ? '.none' : share > 99 ? '.full' : ''), {}, fill),
+        el('span.foot2', {}, got ? [el('span', {}, Math.round(used / got * 100) + ' % дохода'), el('span', {}, 'Доход ' + round(got), svg('chevron-right'))] : el('span', {}, 'Внести доход за ' + inMonth(month), svg('chevron-right'))));
       const end = shift(month, 2) <= here ? shift(month, 2) : month > here ? month : here;
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
-        seg, head, lead,
-        due.length > 0 && el('button.notice', {style: 'margin-top:6px', onclick: () => push(() => { month = here; planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
+        seg, head,
+        due.length > 0 && el('button.notice', { onclick: () => push(() => { month = here; planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         homeTab === 'groups' ? groupList(rows, sum) : rings(e),
         el('h2', {}, 'Расходы по месяцам'),
