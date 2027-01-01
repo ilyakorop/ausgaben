@@ -157,6 +157,7 @@
   .big.zero{color:var(--mute)}
   main.entry .grid{flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start;margin:0;padding:2px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0}
+  .trip{align-self:flex-start;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:20px;background:var(--soft);color:var(--mute);font-size:14px;font-weight:600;margin:2px 0 8px}.trip.on{color:var(--accent)}.trip svg.i{width:17px;height:17px}
   .two.one{grid-template-columns:1fr}
   .two .field{margin:0;min-height:44px}
   main.entry .amount{font-size:60px;padding:6px 4px;flex:none}
@@ -380,7 +381,7 @@
   function removeRow(r) {
     const old = data.all.find(x => x[5] === r.id);
     mutate('delete', {id: r.id}, () => { data.all = data.all.filter(x => x[5] !== r.id); }, 'Удалено: ' + (r.merchant || r.category) + ', ' + eur(r.amount), () =>
-      mutate('add', {id: r.id, date: r.date, amount: String(r.amount), category: r.category, merchant: r.merchant, comment: r.comment, who: r.who || ''}, () => { const i = data.all.findIndex(x => x[0] <= r.date); data.all.splice(i < 0 ? data.all.length : i, 0, old); }, 'Трата возвращена'));
+      mutate('add', {id: r.id, date: r.date, amount: String(r.amount), category: r.category, merchant: r.merchant, comment: r.comment, who: r.who || '', trip: r.trip || ''}, () => { const i = data.all.findIndex(x => x[0] <= r.date); data.all.splice(i < 0 ? data.all.length : i, 0, old); }, 'Трата возвращена'));
   }
 
   let toastTimer;
@@ -395,7 +396,7 @@
   }
   // каждое изменение подписываем именем этого телефона
   const errText = e => (e && e.message) || 'Нет связи, попробуйте ещё раз';
-  const toRow = r => ({date: r[0], amount: r[1], category: r[2], merchant: r[3], comment: r[4], id: r[5], who: r[6] || '', wait: String(r[5]).startsWith('temp')});
+  const toRow = r => ({date: r[0], amount: r[1], category: r[2], merchant: r[3], comment: r[4], id: r[5], who: r[6] || '', trip: r[7] || '', wait: String(r[5]).startsWith('temp')});
   function parseAmount(v) {
     let s = String(v).replace(/[^\d.,-]/g, '');
     s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
@@ -412,20 +413,25 @@
   // ---------- Копилки ----------
   // Отложенное учитывается в месяце, когда его отложили. Покупка из копилки уменьшает её остаток и второй раз в расходы не входит.
   const isDeposit = r => /^(plan|save)-/.test(r.id);
-  const inPot = r => { const p = (meta.pots || {})[r.category]; return !!p && r.date.slice(0, 7) >= p.from; };
+  const tripAt = d => (meta.trips || []).find(t => d >= t.from && d <= t.to);
+  const tripOf = n => (meta.trips || []).find(t => t.name === n);
+  const ownPot = r => { const p = (meta.pots || {})[r.category]; return !!p && r.date.slice(0, 7) >= p.from; };
+  // из какой копилки трата: своя категория или поездка
+  const potOf = r => { const t = r.trip && tripOf(r.trip), p = t && (meta.pots || {})[t.pot]; return p && r.date.slice(0, 7) >= p.from ? t.pot : ownPot(r) ? r.category : ''; };
+  const inPot = r => !!potOf(r);
   let potMemo = {};
   function potState() {
     const k = potMemo;
-    if (k.all === data.all && k.n === data.all.length && k.out === outbox.length && k.pots === meta.pots) return k;
+    if (k.all === data.all && k.n === data.all.length && k.out === outbox.length && k.pots === meta.pots && k.trips === meta.trips) return k;
     const pots = {}, cover = new Map();
     Object.entries(meta.pots || {}).forEach(([c, p]) => pots[c] = {...p, left: p.start, put: 0, used: 0, rows: []});
     if (Object.keys(pots).length) allRows().filter(inPot).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : isDeposit(b) - isDeposit(a)).forEach(r => {
-      const p = pots[r.category]; p.rows.unshift(r);
+      const p = pots[potOf(r)]; p.rows.unshift(r);
       if (isDeposit(r)) { p.put += r.amount; p.left += r.amount; return; }
       const v = Math.max(0, Math.min(p.left, r.amount)); // чего в копилке не хватило, остаётся обычной тратой
       if (v) { cover.set(r.id, v); p.left -= v; p.used += v; }
     });
-    return potMemo = {all: data.all, n: data.all.length, out: outbox.length, pots: meta.pots, by: pots, cover};
+    return potMemo = {all: data.all, n: data.all.length, out: outbox.length, pots: meta.pots, trips: meta.trips, by: pots, cover};
   }
   const fromPot = r => data ? potState().cover.get(r.id) || 0 : 0;
   const cost = r => r.amount - fromPot(r); // сколько трата стоит этому месяцу
@@ -438,7 +444,7 @@
       if (n !== seq || pending) return;
       loadError = ''; synced = Date.now();
       data = {all: d.all, plan: d.plan, mail: d.mail || [], income: d.income || []};
-      meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}, sorted: !!d.sorted, budgetRows: d.budgetRows || [], hidden: d.hidden || [], owner: d.owner || '', pots: d.pots || {}};
+      meta = {categories: d.categories, icons: d.icons, rules: d.rules, groups: d.groups || {}, budgets: d.budgets || {}, sorted: !!d.sorted, budgetRows: d.budgetRows || [], hidden: d.hidden || [], owner: d.owner || '', pots: d.pots || {}, trips: d.trips || []};
       save(); render(); secure(d.me);
     }, e => { if (n === seq) { loadError = errText(e); render(); } });
   }
@@ -458,7 +464,7 @@
       try {
         await call('add', o, 'none');
         outbox = outbox.filter(x => x.id !== o.id);
-        if (data) data.all.unshift([o.date, parseAmount(o.amount), o.category, o.merchant, o.comment, o.id, o.who || '']);
+        if (data) data.all.unshift([o.date, parseAmount(o.amount), o.category, o.merchant, o.comment, o.id, o.who || '', o.trip || '']);
         store.set('outbox', outbox); save(); sent++;
       } catch (e) { o.error = errText(e); }
     }
@@ -472,7 +478,7 @@
   const isPart = r => /^(plan|fix)-.*#\d+$/.test(r.id);
   const count = rows => new Set(rows.map(r => baseId(r.id))).size; // разделённый платёж = одна трата
   function rowItem(r) {
-    const title = r.merchant || r.category, sub = [several() && r.who, r.merchant && r.category, inPot(r) && isDeposit(r) ? 'отложено' : fromPot(r) ? 'из копилки' + (cost(r) > .005 ? ' ' + round(fromPot(r)) : '') : '', isPart(r) ? 'часть платежа' : r.comment !== title && !String(r.id).startsWith('save-') && r.comment, r.wait && 'отправляется'].filter(Boolean).join(', ');
+    const title = r.merchant || r.category, sub = [several() && r.who, r.merchant && r.category, ownPot(r) && isDeposit(r) ? 'отложено' : fromPot(r) ? (r.trip ? 'отпуск' : 'из копилки') + (cost(r) > .005 ? ' ' + round(fromPot(r)) : '') : '', isPart(r) ? 'часть платежа' : r.comment !== title && !String(r.id).startsWith('save-') && r.comment, r.wait && 'отправляется'].filter(Boolean).join(', ');
     return el('button.item', {onclick: () => r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : editSheet(r)}, icon(r.category), mid(title, sub), el('span.sum', {}, eur(r.amount)));
   }
   // Раскрывающаяся строка: одинаково работает на всех экранах
@@ -635,7 +641,7 @@
   function fixedPlan(m) {
     const now = {}, usual = {}, add = (o, c, v) => o[c] = (o[c] || 0) + v, parts = p => split(p) ? p.parts : [p];
     occurrences(m).forEach(o => parts(o.p).forEach(x => add(now, x.category, x.amount)));
-    monthRows(m).forEach(r => { if (/^(plan|fix)-/.test(r.id) || inPot(r)) add(now, r.category, cost(r)); });
+    monthRows(m).forEach(r => { if (/^(plan|fix)-/.test(r.id) || ownPot(r)) add(now, r.category, cost(r)); });
     data.plan.filter(p => p.every === 1).forEach(p => parts(p).forEach(x => add(usual, x.category, x.amount)));
     const out = {};
     Object.entries({...usual, ...now}).forEach(([c, v]) => { if (v > 0 && covers(v, budgetOf(c, m))) out[c] = v; });
@@ -646,7 +652,7 @@
   const mails = () => (data && data.mail) || [];
   function similar(m) {
     const n = d => at(d) / 864e5;
-    return m.amount && data.all.find(r => Math.abs(r[1] - m.amount) < 0.6 && Math.abs(n(r[0]) - n(m.date)) <= 4);
+    return m.amount > 0 && data.all.find(r => Math.abs(r[1] - m.amount) < 0.6 && Math.abs(n(r[0]) - n(m.date)) <= 4);
   }
   const drop = m => { data.mail = mails().filter(x => x.id !== m.id); };
   const rejectMail = m => mutate('mailReject', {id: m.id}, () => drop(m), 'Убрано');
@@ -654,7 +660,7 @@
     if (!parseAmount(m.amount)) { mailSheet(m); return toast('Сумма не найдена, введите её'); }
     if (!me()) return askWho(() => acceptMail(m));
     const who = m.who || me();
-    mutate('mailAccept', {...m, who, amount: String(m.amount)}, () => { data.all.unshift([m.date, parseAmount(m.amount), m.category, m.merchant, m.comment, 'mail-' + m.id, who]); drop(m); }, 'Добавлено в ' + m.category);
+    mutate('mailAccept', {...m, who, amount: String(m.amount)}, () => { data.all.unshift([m.date, parseAmount(m.amount), m.category, m.merchant, m.comment, 'mail-' + m.id, who, (tripAt(m.date) || {}).name || '']); drop(m); }, 'Добавлено в ' + m.category);
   }
   function mailSheet(m) {
     const amount = amountInput(m.amount), cat = picker(m.category);
@@ -689,25 +695,28 @@
     let shownDay = today();
     const show = () => {
       const n = date.value ? days(date.value) : 0;
+      const t = tripAt(date.value || today()); tripBtn.hidden = !t; tripBtn.classList.toggle('on', fromTrip); if (t) tripBtn.replaceChildren(svg(fromTrip ? 'check' : 'plane'), fromTrip ? 'Из копилки ' + t.pot + ', ' + t.name : 'Не из отпуска');
       dayText.textContent = n === 0 ? 'Сегодня' : n === -1 ? 'Вчера' : at(date.value).toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'});
     };
+    let fromTrip = true;
+    const tripBtn = el('button.trip', {onclick: () => { fromTrip = !fromTrip; show(); }});
     const save = () => {
       const o = {amount: amount.value.trim(), category: cat.value, merchant: '', comment: comment.value.trim(), date: date.value || today()};
       if (!(parseAmount(o.amount) > 0)) { toast('Введите сумму'); return amount.focus(); }
       if (!o.category) return toast('Выберите категорию');
       if (!me()) return askWho(save);
-      o.id = uid(); o.who = me();
+      o.id = uid(); o.who = me(); o.trip = fromTrip ? (tripAt(o.date) || {}).name || '' : '';
       outbox.push(o); store.set('outbox', outbox);
-      amount.value = comment.value = ''; date.value = today(); cat.touched = false; cat.fold(); cat.order(); cat.set(''); cat.box.scrollTop = 0; show();
+      fromTrip = true; amount.value = comment.value = ''; date.value = today(); cat.touched = false; cat.fold(); cat.order(); cat.set(''); cat.box.scrollTop = 0; show();
       if (document.activeElement) document.activeElement.blur();
-      const b = budgetOf(o.category), pot = data && inPot(o) && potState().by[o.category];
+      const b = budgetOf(o.category), pot = data && inPot(o) && potState().by[potOf(o)];
       if (pot) { toast(o.category + ', ' + eur(parseAmount(o.amount)) + '. В копилке осталось ' + round(pot.left)); flush(); return render(); }
       toast((b ? '' : 'Записано: ') + o.category + ', ' + eur(parseAmount(o.amount)) + (b && data && o.date.slice(0, 7) === today().slice(0, 7) ? '. Бюджет: ' + leftText(b, spent(o.category, o.date.slice(0, 7))) : ''));
       flush(); render();
     };
     date.onclick = () => { try { date.showPicker(); } catch (e) {} };
     return {
-      nodes: [wait, amount, cat.box, el('div.two.one', {}, comment), el('div.foot', {}, el('label.day', {}, svg('calendar-days'), dayText, date), el('button.btn.main', {onclick: save}, 'Сохранить'))],
+      nodes: [wait, amount, cat.box, el('div.two.one', {}, comment), tripBtn, el('div.foot', {}, el('label.day', {}, svg('calendar-days'), dayText, date), el('button.btn.main', {onclick: save}, 'Сохранить'))],
       focus() { amount.focus(); },
       preset(c) { if (amount.value || comment.value) return; cat.touched = !!c; cat.set(c); }, // открыли «+» со страницы категории
       update() {
@@ -943,15 +952,59 @@
       el('button.btn.main', {onclick: () => { close(); put({from, start: Math.max(0, parseAmount(amount.value))}, old ? 'Сохранено' : 'Копилка создана', () => put(old || null, 'Как было')); }}, 'Сохранить')].filter(Boolean));
     amount.focus();
   }
+  const tripRowFor = c => { const t = tripNow(); return t && t.pot !== c ? null : t ? tripRow() : el('button.item', {onclick: () => tripForm(c)}, disc('plane'), mid('Включить режим «Отпуск»', 'траты поездки сами возьмутся отсюда'), svg('chevron-right')); };
   function potSheet(c) {
     const p = potState().by[c], regular = data.plan.some(x => x.every && (split(x) ? x.parts.some(y => y.category === c) : x.category === c));
     const line = (a, b, v) => el('div.item', {style: 'min-height:50px'}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)));
     sheet('Копилка: ' + c, [el('div.big', {}, eur(p.left)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, potText(p)),
-      el('div.card', {}, p.rows.slice(0, 40).map(r => line(isDeposit(r) ? 'Отложено' : r.comment || r.merchant || 'Потрачено', shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
+      el('div.card', {}, p.rows.slice(0, 40).map(r => line(isDeposit(r) ? 'Отложено' : r.comment || r.merchant || (r.category !== c ? r.category : 'Потрачено'), shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
         el('button.item', {onclick: () => potForm(c)}, mid('Было раньше', 'до 1 ' + GEN[p.from.slice(5) - 1] + ' ' + p.from.slice(0, 4)), el('span.sum', {}, round(p.start)), svg('pencil'))),
+      el('div.card', {style: 'margin-top:14px'}, tripRowFor(c), (meta.trips || []).filter(t => t.pot === c && t.to < today()).reverse().map(t => el('button.item', {onclick: () => tripSheet(t)}, disc('plane'), mid(t.name, tripDays(t) + (t.to.slice(0, 4) !== today().slice(0, 4) ? ' ' + t.to.slice(0, 4) : '')), el('span.sum', {}, round(gross(tripRows(t))))))),
       !regular && el('p.mute', {style: 'margin:12px 4px'}, 'Чтобы откладывать каждый месяц, добавьте в «Платежах» платёж с категорией «' + c + '».')].filter(Boolean), [
       el('button.btn', {onclick: () => putAside(c)}, svg('plus'), 'Отложить ещё'),
       el('button.btn.main', {onclick: () => spendPot(c)}, 'Потратить')]);
+  }
+  // ---------- Режим «Отпуск» ----------
+  const tripRows = t => allRows().filter(r => r.trip === t.name);
+  const gross = rows => rows.reduce((s, r) => s + r.amount, 0);
+  const tripDays = t => (t.from.slice(0, 7) === t.to.slice(0, 7) ? 'с ' + +t.from.slice(8) : 'с ' + shortDay(t.from)) + ' по ' + shortDay(t.to);
+  const applyTrips = (t, rows) => { meta.trips = t; if (rows) data.all = data.all.map(rows); };
+  const plusDays = (d, n) => { const t = at(d); t.setDate(t.getDate() + n); return iso(t); };
+  function tripForm(c) {
+    const pots = Object.keys(meta.pots || {});
+    if (!pots.length) { toast('Сначала создайте копилку на отпуск'); return choosePot(); }
+    let pot = pots.includes(c) ? c : pots.includes('Urlaub') ? 'Urlaub' : pots[0];
+    const name = field({placeholder: 'Например, Италия', maxLength: 40}), from = field({type: 'date', value: today()}), to = field({type: 'date', value: plusDays(today(), 7)}), note = el('p.mute', {style: 'margin:4px 4px 0'});
+    const old = () => from.value && to.value ? allRows().filter(r => r.date >= from.value && r.date <= to.value && !r.trip && !/^(plan|save|fix)-/.test(r.id)) : [];
+    const show = () => { const l = old(); note.textContent = 'Все новые траты этих дней, в том числе Apple Pay обоих телефонов, будут браться из копилки ' + pot + '. Платежи вроде Miete останутся обычными.' + (l.length ? ' Уже записанные ' + plural(l.length, 'трата', 'траты', 'трат') + ' на ' + round(gross(l)) + ' за эти дни тоже перейдут в отпуск.' : ''); };
+    from.onchange = to.onchange = show; show();
+    sheet('Режим «Отпуск»', [el('label', {}, 'Куда едете'), name, ...(pots.length > 1 ? [el('label', {}, 'Из какой копилки'), options(pots.map(x => [x, x]), pot, v => { pot = v; show(); })] : []), el('div.two', {}, el('div', {}, el('label', {}, 'Первый день'), from), el('div', {}, el('label', {}, 'Последний день'), to)), note], [el('button.btn.main', {onclick: () => {
+      const t = {name: name.value.trim() || 'Отпуск, ' + monthTitle((from.value || today()).slice(0, 7)).toLowerCase(), pot, from: from.value, to: to.value}, all = meta.trips || [];
+      if (!t.from || !t.to || t.from > t.to) return toast('Проверьте даты');
+      if (all.some(x => x.name === t.name)) return toast('Такая поездка уже есть, назовите иначе');
+      if (all.some(x => x.from <= t.to && x.to >= t.from)) return toast('Даты пересекаются с поездкой «' + all.find(x => x.from <= t.to && x.to >= t.from).name + '»');
+      const ids = new Set(old().map(r => r.id)); close();
+      mutate('startTrip', t, () => applyTrips([...all, t], x => ids.has(x[5]) ? [...x.slice(0, 6), x[6] || '', t.name] : x), t.from > today() ? 'Отпуск включится ' + shortDay(t.from) : 'Режим «Отпуск» включён', () => dropTrip(t));
+    }}, 'Включить')]);
+  }
+  const dropTrip = t => mutate('deleteTrip', {name: t.name}, () => applyTrips(meta.trips.filter(x => x.name !== t.name), x => x[7] === t.name ? [...x.slice(0, 7), ''] : x), 'Поездка убрана, траты остались обычными');
+  function tripSheet(t) {
+    const rows = tripRows(t), sum = gross(rows), by = {}, end = t.to < today() ? t.to : today(), n = Math.max(1, Math.round((at(end) - at(t.from)) / 864e5) + 1), who = {}, paid = rows.reduce((s, r) => s + fromPot(r), 0), pot = potState().by[t.pot], on = t.to >= today();
+    rows.forEach(r => { (by[r.category] = by[r.category] || []).push(r); if (r.who) who[r.who] = (who[r.who] || 0) + r.amount; });
+    const list = Object.entries(by).map(([c, l]) => [c, l, gross(l)]).sort((a, b) => b[2] - a[2]), to = field({type: 'date', value: t.to, min: t.from, onchange: () => { const v = to.value; if (v && v >= t.from && v !== t.to) { close(); stop(v); } }});
+    const stop = v => mutate('endTrip', {name: t.name, to: v}, () => applyTrips(meta.trips.map(x => x.name === t.name ? {...x, to: v} : x), x => x[7] === t.name && x[0] > v ? [...x.slice(0, 7), ''] : x), v < today() ? 'Отпуск закончен' : 'Отпуск до ' + shortDay(v));
+    sheet(t.name, [el('div.big', {}, eur(sum)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, tripDays(t) + (rows.length && t.from <= today() ? ', около ' + round(sum / n) + ' в день' : '') + (pot ? '. В копилке ' + t.pot + ' ' + round(pot.left) : '') + (sum - paid > .5 ? '. Сверх копилки ' + round(sum - paid) : '')),
+      list.length ? el('div.card', {}, list.map(([c, l, v]) => { const fill = el('i'), bar = el('div.bar', {}, fill), text = mid(c, plural(l.length, 'трата', 'траты', 'трат')); fill.style.width = Math.max(2, v / list[0][2] * 100) + '%'; text.append(bar);
+        return el('button.item', {onclick: () => { const back = nested(t.name + ': ' + c, [el('div.card', {}, l.map(rowItem))], [el('button.btn', {onclick: () => back()}, 'Назад')]); }}, icon(c), text, el('span.sum', {}, round(v), el('small', {}, Math.round(v / sum * 100) + ' %'))); })) : el('div.empty', {}, 'Трат пока нет'),
+      Object.keys(who).length > 1 && el('p.mute', {style: 'margin:12px 4px'}, Object.entries(who).map(([w, v]) => w + ' ' + round(v)).join(', ')),
+      on && el('div', {style: 'margin-top:14px'}, el('label', {}, 'Последний день'), to)].filter(Boolean), [
+      (() => { const b = removeBtn(() => { close(); dropTrip(t); }); b.textContent = 'Убрать поездку'; return b; })(),
+      t.to > today() && t.from <= today() && el('button.btn.main', {onclick: () => { close(); stop(today()); }}, 'Завершить')].filter(Boolean));
+  }
+  const tripNow = () => (meta.trips || []).find(t => t.to >= today());
+  function tripRow() { // строка в настройках и в копилке
+    const t = tripNow();
+    return el('button.item', {onclick: () => t ? tripSheet(t) : tripForm()}, disc('plane'), mid(t ? 'Отпуск: ' + t.name : 'Режим «Отпуск»', t ? (t.from > today() ? 'включится ' + shortDay(t.from) : 'включён до ' + shortDay(t.to)) : 'траты берутся из копилки'), svg('chevron-right'));
   }
   function spendPot(c) { // категория уже известна, спрашиваем только сумму
     if (!me()) return askWho(() => spendPot(c));
@@ -963,7 +1016,7 @@
       const v = parseAmount(amount.value), id = uid(), d = date.value || today(), text = comment.value.trim();
       if (!(v > 0)) { toast('Введите сумму'); return amount.focus(); }
       if (d.slice(0, 7) < potState().by[c].from) return toast('Копилка начата позже этой даты');
-      close(); mutate('add', {id, date: d, amount: String(v), category: c, merchant: '', comment: text}, () => { const i = data.all.findIndex(x => x[0] <= d); data.all.splice(i < 0 ? data.all.length : i, 0, [d, v, c, '', text, id, me()]); }, 'Потрачено ' + eur(v) + ' из копилки', () => mutate('delete', {id}, () => { data.all = data.all.filter(x => x[5] !== id); }, 'Как было'));
+      close(); mutate('add', {id, date: d, amount: String(v), category: c, merchant: '', comment: text, trip: ''}, () => { const i = data.all.findIndex(x => x[0] <= d); data.all.splice(i < 0 ? data.all.length : i, 0, [d, v, c, '', text, id, me()]); }, 'Потрачено ' + eur(v) + ' из копилки', () => mutate('delete', {id}, () => { data.all = data.all.filter(x => x[5] !== id); }, 'Как было'));
     }}, 'Потратить')]);
     amount.focus();
   }
@@ -973,7 +1026,7 @@
     sheet('Отложить: ' + c, [amount, el('p.mute', {style: 'text-align:center'}, 'Сумма войдёт в расходы этого месяца и пополнит копилку.')], [el('button.btn.main', {onclick: () => {
       const v = parseAmount(amount.value), id = 'save-' + uid();
       if (!(v > 0)) { toast('Введите сумму'); return amount.focus(); }
-      close(); mutate('add', {id, date: today(), amount: String(v), category: c, merchant: '', comment: 'Отложено'}, () => data.all.unshift([today(), v, c, '', 'Отложено', id, me()]), 'Отложено ' + eur(v), () => mutate('delete', {id}, () => { data.all = data.all.filter(x => x[5] !== id); }, 'Как было'));
+      close(); mutate('add', {id, date: today(), amount: String(v), category: c, merchant: '', comment: 'Отложено', trip: ''}, () => data.all.unshift([today(), v, c, '', 'Отложено', id, me()]), 'Отложено ' + eur(v), () => mutate('delete', {id}, () => { data.all = data.all.filter(x => x[5] !== id); }, 'Как было'));
     }}, 'Отложить')]);
     amount.focus();
   }
@@ -1076,6 +1129,7 @@
       const six = [5, 4, 3, 2, 1, 0].map(n => shift(end, -n)).map(m => [m, total(monthRows(m))]), top = Math.max(1, ...six.map(x => x[1]));
       return [
         seg, head,
+        (t => t && t.from <= here + '-31' && month === here && el('button.notice.calm', {onclick: () => tripSheet(t)}, svg('plane'), mid('Отпуск: ' + t.name, t.from > today() ? 'включится ' + shortDay(t.from) : 'потрачено ' + round(gross(tripRows(t))) + (potState().by[t.pot] ? ', в копилке ' + round(potState().by[t.pot].left) : '')), svg('chevron-right')))(tripNow()),
         due.length > 0 && el('button.notice', { onclick: () => push(() => { month = here; planAll = false; day = ''; go('plan'); })}, svg('calendar-check'), mid(plural(due.length, 'платёж ждёт', 'платежа ждут', 'платежей ждут') + ' подтверждения', eur(due.reduce((s, p) => s + p.amount, 0))), svg('chevron-right')),
         mails().length > 0 && [el('h2', {}, 'Проверьте и добавьте'), mailCard()],
         month === here && store.get('later', '') !== here && (x => x.length > 2 && el('button.notice.calm', {onclick: suggestSheet}, svg('sparkles'), mid('Предложить бюджеты', plural(x.length, 'категория', 'категории', 'категорий') + ' по прошлым тратам'), svg('chevron-right')))(suggestions()),
@@ -1166,6 +1220,7 @@
     budget() { return [budgetView()]; },
     cats() {
       return [el('div.card', {}, el('button.item', {onclick: () => askWho()}, disc('user-round'), mid(me() || 'Ваше имя', 'этот телефон'), svg('pencil')),
+          tripRow(),
           el('button.item', {onclick: inviteSheet}, disc('smartphone'), mid('Добавить второй телефон', 'общие траты, платежи и бюджет'), svg('chevron-right')),
           el('button.item', {onclick: paySetup}, disc('credit-card'), mid('Apple Pay', 'ключ для команды «Ausgabe»'), svg('chevron-right')),
           el('button.item', {onclick: accessSheet}, disc('shield-check'), mid('Кто подключён', 'телефоны и команды, можно отключить'), svg('chevron-right'))),
@@ -1380,15 +1435,18 @@
     const amount = amountInput(r.amount), cat = picker(r.category);
     const merchant = field({placeholder: 'Например, dm', value: r.merchant});
     const comment = field({placeholder: 'Необязательно', value: r.comment});
-    const date = field({type: 'date', value: r.date});
+    const date = field({type: 'date', value: r.date}), near = (r.trip && tripOf(r.trip)) || (!isDeposit(r) && tripAt(r.date));
+    let trip = r.trip || '';
+    const sw = near && el('button.sw', {role: 'switch', ariaChecked: String(!!trip), onclick: () => { trip = trip ? '' : near.name; sw.ariaChecked = String(!!trip); }}, el('div', {}, 'Трата из отпуска', el('span', {}, near.name + ', копилка ' + near.pot)), el('i'));
     const save = () => {
       const o = {id: r.id, amount: amount.value, category: cat.value || r.category, merchant: merchant.value, comment: comment.value, date: date.value || r.date};
+      if (near) o.trip = trip;
       if (!parseAmount(o.amount)) return toast('Введите сумму');
       close();
-      mutate('update', o, () => { data.all = data.all.map(x => x[5] === r.id ? [o.date, parseAmount(o.amount), o.category, o.merchant, o.comment, r.id, x[6]] : x); }, 'Сохранено');
+      mutate('update', o, () => { data.all = data.all.map(x => x[5] === r.id ? [o.date, parseAmount(o.amount), o.category, o.merchant, o.comment, r.id, x[6], o.trip === undefined ? x[7] : o.trip] : x); }, 'Сохранено');
     };
     sheet('Изменить трату',
-      [amount, cat.box, ...(r.merchant ? [el('label', {}, 'Магазин'), merchant] : []), el('label', {}, 'Комментарий'), comment, el('label', {}, 'Дата'), date, r.who && el('p.mute', {style: 'margin:0 4px'}, 'Кто внёс: ' + r.who)].filter(Boolean),
+      [amount, cat.box, ...(r.merchant ? [el('label', {}, 'Магазин'), merchant] : []), el('label', {}, 'Комментарий'), comment, el('label', {}, 'Дата'), date, sw, r.who && el('p.mute', {style: 'margin:0 4px'}, 'Кто внёс: ' + r.who)].filter(Boolean),
       [removeBtn(() => { close(); removeRow(r); }), el('button.btn.main', {onclick: save}, 'Сохранить')]);
   }
 
