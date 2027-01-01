@@ -19,7 +19,7 @@
     --sky:radial-gradient(120% 60% at 55% 42%,#36545c 0,rgba(54,84,92,0) 70%),radial-gradient(90% 40% at 90% 68%,#364238 0,rgba(54,66,56,0) 75%),linear-gradient(170deg,#1b3a46 0,#1a313d 45%,#101c25 100%)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;margin:0}
-  html{background:var(--bg)}body::before{content:'';position:fixed;inset:0;background:var(--sky);z-index:-1}
+  html{background:#1b3a46}body::before{content:'';position:fixed;inset:0;background:var(--sky);z-index:-1}
   body{font:16px/1.35 -apple-system,system-ui,sans-serif;color:var(--ink);overflow:hidden}
   button,input,select{font:inherit;color:inherit}
   button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
@@ -1012,9 +1012,13 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   const tripRowFor = c => { const t = tripNow(); return t && t.pot !== c ? null : !t && groupOf(c) !== groupOf('Urlaub') && !(meta.trips || []).some(x => x.pot === c) ? null : t ? tripRow() : el('button.item', {onclick: () => tripForm(c)}, disc('plane'), mid('Включить режим «Отпуск»', 'траты поездки сами возьмутся отсюда'), svg('chevron-right')); };
   function potSheet(c) {
     const p = potState().by[c], regular = data.plan.some(x => x.every && (split(x) ? x.parts.some(y => y.category === c) : x.category === c));
-    const line = (a, b, v) => el('div.item', {style: 'min-height:50px'}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)));
+    const open = r => { // подтверждённый платёж можно вернуть, остальное изменить или удалить
+      const g = /^plan-/.test(r.id) && paidGroups().find(x => x.rows.some(y => y.id === r.id));
+      r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : g ? paidSheet(g) : editSheet(r);
+    };
+    const line = (r, a, b, v) => el('button.item', {style: 'min-height:50px', onclick: () => open(r)}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)), svg('pencil'));
     sheet('Копилка: ' + c, [el('div.big', p.left < -.005 ? {style: 'color:var(--bad)'} : {}, eur(p.left)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, potText(p) + (debtText(c, p.left) ? '. ' + debtText(c, p.left) : '')),
-      el('div.card', {}, p.rows.slice(0, 40).map(r => line(isDeposit(r) ? 'Отложено' : r.comment || r.merchant || (r.category !== c ? r.category : 'Потрачено'), shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
+      el('div.card', {}, p.rows.slice(0, 40).map(r => line(r, isDeposit(r) ? 'Отложено' : r.comment || r.merchant || (r.category !== c ? r.category : 'Потрачено'), shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
         el('button.item', {onclick: () => potForm(c)}, mid('Было раньше', 'до 1 ' + GEN[p.from.slice(5) - 1] + ' ' + p.from.slice(0, 4)), el('span.sum', {}, round(p.start)), svg('pencil'))),
       el('div.card', {style: 'margin-top:14px'}, tripRowFor(c), (meta.trips || []).filter(t => t.pot === c && t.to < today()).reverse().map(t => el('button.item', {onclick: () => tripSheet(t)}, disc('plane'), mid(t.name, tripDays(t) + (t.to.slice(0, 4) !== today().slice(0, 4) ? ' ' + t.to.slice(0, 4) : '')), el('span.sum', {}, round(gross(tripRows(t))))))),
       !regular && el('p.mute', {style: 'margin:12px 4px'}, 'Чтобы откладывать каждый месяц, добавьте в «Платежах» платёж с категорией «' + c + '».')].filter(Boolean), [
