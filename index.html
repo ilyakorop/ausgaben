@@ -22,7 +22,7 @@
   html{background:#1b3a46}body::before{content:'';position:fixed;inset:0;background:var(--sky);z-index:-1}
   body{font:16px/1.35 -apple-system,system-ui,sans-serif;color:var(--ink);overflow:hidden}
   button,input,select{font:inherit;color:inherit}
-  button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+  button{align-items:normal;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
   :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   [hidden]{display:none!important}
   svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
@@ -214,6 +214,9 @@
   #sheetFoot{padding-bottom:16px}#sheetFoot .btn{white-space:nowrap;padding:0 8px;gap:6px;font-size:15.5px}
   #toast{color:var(--ink);border-radius:26px;min-height:50px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06)),rgba(24,46,56,.82)}#toast button{color:var(--accent)}
   nav .add,#back,#gear,#step svg,.btn{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}nav .add:active,#back:active,#gear:active,#step button:active svg,.btn:active{transform:scale(.94)}
+  /* iOS 18: приложение с экрана «Домой» получает высоту без строки состояния, задаём её сами */
+  .short,.short body{height:var(--full);overscroll-behavior:none}.short body{position:relative;overflow:visible}.short #app{height:var(--full);overflow:hidden}
+  .short body::before,.short #shade,.short #toast{position:absolute}.short #setup{position:absolute!important}
   @media(prefers-reduced-transparency:reduce){#step,#back,#gear,nav::before,nav .add:not(.on),#toast,#sheet{background:#223e4a;-webkit-backdrop-filter:none;backdrop-filter:none}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -395,10 +398,7 @@
       const name = k => k.kind === 'invite' ? 'Ссылка-приглашение' : k.kind === 'add' ? 'Apple Pay' + (k.name ? ', ' + k.name : '') : [k.name, k.device].filter(Boolean).join(', ') || 'Телефон';
       const note = k => [k.id === r.me && 'это устройство', k.kind === 'invite' ? 'ещё не открыта' : k.kind === 'add' ? 'только добавляет покупки' : '', k.kind !== 'invite' && (k.seen ? 'был(а) ' + dayTitle(k.seen).toLowerCase() : 'ещё не использовался')].filter(Boolean).join(', ');
       if (!list.isConnected) return;
-      list.replaceChildren(el('div.card', {}, r.keys.map(k => el('button.item', {onclick: () => k.id === r.me ? toast('Это устройство. Отключить его можно с другого телефона') : ask(k, name(k))}, disc(k.kind === 'invite' ? 'share' : k.kind === 'add' ? 'credit-card' : 'smartphone'), mid(name(k), note(k)), k.id !== r.me && el('span.mute', {}, 'Отключить')))),
-        el('p.mute', {style: 'margin:12px 4px'}, r.old ? 'Старый общий ключ ещё работает. Отключите его, когда оба телефона и обе команды Apple Pay есть в списке и использовались.' : 'Старый общий ключ отключён.'));
-      const me2 = r.keys.find(k => k.id === r.me), off = el('button.btn.bad', {onclick: () => { if (!off.dataset.sure) { off.dataset.sure = 1; off.textContent = 'Точно отключить старый ключ?'; return; } run1('closeOld', {}); }}, 'Отключить старый ключ');
-      $('sheetFoot').replaceChildren(...(r.old && me2 && me2.kind === 'app' ? [off] : []));
+      list.replaceChildren(el('div.card', {}, r.keys.map(k => el('button.item', {onclick: () => k.id === r.me ? toast('Это устройство. Отключить его можно с другого телефона') : ask(k, name(k))}, disc(k.kind === 'invite' ? 'share' : k.kind === 'add' ? 'credit-card' : 'smartphone'), mid(name(k), note(k)), k.id !== r.me && el('span.mute', {}, 'Отключить')))));
     };
     const run1 = (a, o) => call(a, o, 'none').then(draw, e => toast(errText(e)));
     const ask = (k, n) => { const back = nested('Отключить: ' + n, [el('p', {style: 'margin:6px 4px'}, k.kind === 'add' ? 'Покупки с этой команды больше не будут записываться.' : k.kind === 'invite' ? 'По ссылке больше нельзя будет подключиться.' : 'При следующем открытии приложение на нём сотрёт сохранённые траты и попросит новую ссылку.')], [el('button.btn', {onclick: () => back()}, 'Назад'), el('button.btn.bad', {onclick: () => { back(); run1('revoke', {id: k.id}); }}, 'Отключить')]); };
@@ -1570,6 +1570,12 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   $('prev').onclick = () => { goMonth(-1); };
   $('next').onclick = () => { goMonth(1); };
   $('month').onchange = () => { if ($('month').value) { month = $('month').value; day = listDay = ''; render(true); } };
+  const fit = () => {
+    const d = screen.height - innerHeight, short = navigator.standalone === true && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth && d >= 20 && d < 100;
+    document.documentElement.classList.toggle('short', short);
+    document.documentElement.style.setProperty('--full', screen.height + 'px'); if (short) scrollTo(0, 0);
+  };
+  fit(); addEventListener('resize', fit); addEventListener('pageshow', fit);
   const vv = window.visualViewport;
   if (vv) vv.addEventListener('resize', () => {
     const kb = innerHeight - vv.height > 120, h = kb ? vv.height + 'px' : '', a = document.activeElement;
