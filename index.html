@@ -504,6 +504,13 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
       save(); render(); secure(d.me);
     }, e => { if (n === seq) { loadError = errText(e); render(); } });
   }
+  // Заказ из письма виден сразу после открытия, не дожидаясь проверки по расписанию
+  let mailAt = 0;
+  function lookMail() {
+    if (Date.now() - mailAt < 60000) return;
+    mailAt = Date.now();
+    call('checkMail', {}, 'none').then(d => { if (d.found && !pending) refresh(); }, () => {});
+  }
   // Меняем сразу на экране, в таблицу отправляем в фоне по очереди
   function mutate(action, o, apply, text, undo) {
     apply(); seq++; pending++;
@@ -1608,11 +1615,11 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     scrollTo(0, 0);
   });
   addEventListener('online', () => { outbox.forEach(o => delete o.error); flush(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !pending) { outbox.forEach(o => delete o.error); outbox.length ? flush() : refresh(); render(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !pending) { outbox.forEach(o => delete o.error); outbox.length ? flush() : refresh(); render(); lookMail(); } });
   outbox.forEach(o => delete o.error);
   render();
   if (matchMedia('(pointer:fine)').matches) entry.focus();
-  outbox.length ? flush() : refresh();
+  outbox.length ? flush() : refresh(); lookMail();
 </script>
 </body>
 </html>
