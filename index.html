@@ -201,7 +201,7 @@
   @supports(-webkit-touch-callout:none){.blank::before{content:'указать';color:var(--muted);margin:auto}}
   /* суммы в списке трат стоят в одну линию, место под стрелку ⌄ есть у всех строк */
   .rows .item{padding-right:26px}.rows .grp>.item{padding-right:2px;gap:6px}.rows .grp>.item .ic{margin-right:6px}.rows .grp>.item .turn svg{width:18px;height:18px}.rows .sub .item{padding-right:26px}
-  .noteRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}.noteRow .mute{flex:1}.order{flex:none;margin-left:auto;display:flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:18px;background:var(--soft);color:var(--accent);font-size:14px;font-weight:600}.order svg.i{width:15px;height:15px}
+  .noteRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}.noteRow .mute{flex:1}.order{flex:none;margin-left:auto;display:flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:18px;background:var(--soft);color:var(--accent);font-size:14px;font-weight:600}.order~.order{margin-left:0}.order svg.i{width:15px;height:15px}
   .cut{text-align:center;margin-bottom:14px}.cut .card{text-align:left}.cut .chip{margin:0}.part .item{padding-right:0}.part input{border-radius:12px}.btn:disabled{opacity:.4}
   .card{border:0;border-radius:24px;background:rgba(255,255,255,.075);padding:0 12px;overflow:hidden}
   .card .sub{margin:0 -12px;padding:0 12px}
@@ -727,9 +727,13 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
 
   // ---------- Заказы, найденные в почте ----------
   const mails = () => (data && data.mail) || [];
-  function similar(m) {
-    const n = d => at(d) / 864e5;
-    return m.amount > 0 && data.all.find(r => Math.abs(r[1] - m.amount) < 0.6 && Math.abs(n(r[0]) - n(m.date)) <= 4);
+  function similar(m) { // та же сумма до цента за соседние дни; с чуть другой суммой только тот же магазин
+    const shop = String(m.merchant || '').toLowerCase(), sum = m.amount;
+    return sum > 0 && data.all.find(r => {
+      if (/^(plan|fix|save)-/.test(r[5]) || Math.abs(at(r[0]) - at(m.date)) > 4 * 864e5) return false;
+      const d = Math.abs(r[1] - sum), same = shop.length > 2 && (r[3] + ' ' + r[4]).toLowerCase().includes(shop);
+      return d < .005 || (same && d <= sum * .05);
+    });
   }
   const drop = m => { data.mail = mails().filter(x => x.id !== m.id); };
   const rejectMail = m => mutate('mailReject', {id: m.id}, () => drop(m), 'Убрано');
@@ -754,7 +758,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
       const s = similar(m);
       return el('div.due', {},
         el('button.item', {onclick: () => mailSheet(m)}, icon(m.category), mid(m.merchant, (several() && m.who ? m.who + ', ' : '') + m.category + ', ' + dayTitle(m.date).toLowerCase() + (m.comment ? ', ' + m.comment : '')), el('span.sum', {}, m.amount ? eur(m.amount) : '?')),
-        s && el('div.mute', {style: 'margin-top:8px;color:var(--due)'}, 'Похоже, уже записано: ' + (s[3] || s[2]) + ', ' + eur(s[1])),
+        s && el('button.flow', {style: 'color:var(--due);font-size:13px;text-align:left;padding:8px 0 2px', onclick: () => editSheet(toRow(s))}, 'Похоже, уже записано ' + shortDay(s[0]) + ': ' + (s[3] || s[2]) + ', ' + eur(s[1]) + ' ›'),
         el('div.acts', {},
           el('button.btn', {onclick: () => rejectMail(m)}, 'Не добавлять'),
           el('button.btn.main', {onclick: () => acceptMail(m)}, 'Добавить')));
@@ -1255,6 +1259,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     },
     list() {
       const box = el('div'), strip = el('div.strip'), chips = el('div'), note = el('div.mute');
+      const whole = el('button.order', {onclick: () => { listDay = ''; drawStrip(); draw(); $('view').scrollTop = 0; }}, 'Весь ' + inMonth(month));
       const order = el('button.order', {ariaLabel: 'Сортировка', onclick: () => { byPrice = !byPrice; draw(); }});
       const input = field({type: 'search', enterKeyHint: 'search', placeholder: 'Поиск по всем тратам', value: query, autocomplete: 'off', oninput: () => { query = input.value; draw(); }, onkeydown: e => { if (e.key === 'Enter') input.blur(); }});
       const clear = el('button', {ariaLabel: 'Очистить поиск', onclick: () => { query = input.value = ''; draw(); input.focus(); }}, svg('x'));
@@ -1277,14 +1282,15 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
         const show = rows.slice(0, 150), by = {}, sums = {};
         rows.forEach(r => sums[r.date] = (sums[r.date] || 0) + r.amount);
         show.forEach(r => (by[r.date] = by[r.date] || []).push(r));
-        note.textContent = plural(count(rows), 'трата', 'траты', 'трат') + ' на ' + eur(total(rows)) + (q.length ? ' за всё время' : listDay ? ' за ' + shortDay(listDay) : ' за месяц');
+        note.textContent = plural(count(rows), 'трата', 'траты', 'трат') + ' на ' + eur(total(rows)) + (q.length ? ' за всё время' : listDay ? '' : ' за месяц'); whole.hidden = !listDay || q.length > 0 || !!period;
+        if (!rows.length && listDay && !q.length) note.textContent = '';
         const saved = rows.reduce((s, r) => s + fromPot(r), 0); if (saved) note.textContent += ', ещё ' + eur(saved) + ' из копилки';
         const year = d => (q.length || period) && d.slice(0, 4) !== today().slice(0, 4) ? ' ' + d.slice(0, 4) : '';
         order.replaceChildren(svg('arrow-up-down'), byPrice ? 'По сумме' : 'По дате'); order.ariaLabel = 'Сортировка: ' + (byPrice ? 'по сумме' : 'по дате'); order.hidden = rows.length < 2;
         box.replaceChildren(
           ...byPrice && rows.length ? [el('div.card.rows', {style: 'margin-top:12px'}, rowList(rows, d => shortDay(d) + year(d)))] : Object.keys(by).sort().reverse().flatMap(d => [el('h2', {}, dayTitle(d) + year(d), el('span', {}, eur(sums[d]))), el('div.card.rows', {}, rowList(by[d]))]),
           ...(rows.length > show.length ? [el('div.empty', {}, 'Показаны последние 150. Уточните поиск, чтобы увидеть остальные.')] : []),
-          ...(rows.length ? [] : [el('div.empty', {}, q.length ? 'Ничего не найдено' : period ? 'За этот период трат нет' : listDay ? 'В этот день трат нет' : 'В этом месяце трат нет')]));
+          ...(rows.length ? [] : [el('div.empty', {}, q.length ? 'Ничего не найдено' : period ? 'За этот период трат нет' : listDay ? listDay === today() ? 'Сегодня трат пока нет' : 'В этот день трат нет' : 'В этом месяце трат нет')]));
       };
       const chip = (t, off) => t && chips.append(el('button.chip', {onclick: () => { off(); render(true); }}, t, svg('x')));
       chip(period && period.text, () => { period = null; fMonth = ''; }); const deep = stack.length > 0;
@@ -1298,7 +1304,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
         strip.scrollLeft = stripAt.month === month ? stripAt.x : t ? t.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + t.offsetWidth / 2 : 0;
         strip.onscroll = () => stripAt = {month, x: strip.scrollLeft};
       });
-      return [el('div.find', {}, el('div.search', {}, svg('search'), input, clear), funnel), chips, budget, strip, head, el('div.noteRow', {}, note, order), box];
+      return [el('div.find', {}, el('div.search', {}, svg('search'), input, clear), funnel), chips, budget, strip, head, el('div.noteRow', {}, note, whole, order), box];
     },
     plan() {
       const add = el('div.acts', {}, el('button.btn', {onclick: () => planSheet()}, svg('calendar-plus'), 'Запланировать платёж'));
@@ -1346,7 +1352,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   };
 
   const WEEK = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-  let byPrice = false, synced = 0, planAt = null, stale = false, shown = '', listDay = '', stripAt = {};
+  let byPrice = false, synced = 0, planAt = null, stale = false, shown = '', listDay = '', autoDay = '', stripAt = {};
   $('view').addEventListener('focusout', () => setTimeout(() => { if (stale) render(); }, 80));
   function render(force) {
     const same = shown === tab;
@@ -1401,7 +1407,8 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     if (first && first.tab === t) return restore(first);
     query = ''; day = ''; planAll = false; savePeriod = null; if (homeTab === 'save') homeTab = store.get('home', 'cats');
     if (t === 'plan' || month > today().slice(0, 7)) month = today().slice(0, 7);
-    go(t); if (t === 'add') { if (was !== 'add') entry.preset(from); entry.focus(); }
+    go(t); if (t === 'list' && month === today().slice(0, 7)) { listDay = autoDay = today(); render(true); }
+    if (t === 'add') { if (was !== 'add') entry.preset(from); entry.focus(); }
   }
 
   function go(t, f) { tab = t; listDay = fWho = fGroup = fMonth = ''; byPrice = false; period = null; stripAt = {}; filter = f || ''; render(); $('view').scrollTop = 0; }
@@ -1649,7 +1656,9 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     scrollTo(0, 0);
   });
   addEventListener('online', () => { outbox.forEach(o => delete o.error); flush(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !pending) { outbox.forEach(o => delete o.error); outbox.length ? flush() : refresh(); render(); lookMail(); } });
+  // приложение пролежало открытым до следующего дня: «сегодня» переезжает вместе с датой
+  const wakeDay = () => { if (autoDay && autoDay !== today()) { if (tab === 'list' && listDay === autoDay) { listDay = today(); month = listDay.slice(0, 7); stripAt = {}; } autoDay = today(); } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeDay(); if (!document.hidden && !pending) { outbox.forEach(o => delete o.error); outbox.length ? flush() : refresh(); render(); lookMail(); } });
   outbox.forEach(o => delete o.error);
   render();
   if (matchMedia('(pointer:fine)').matches) entry.focus();
