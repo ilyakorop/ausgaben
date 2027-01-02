@@ -1030,13 +1030,13 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     amount.focus();
   }
   const tripRowFor = c => { const t = tripNow(); return t && t.pot !== c ? null : !t && groupOf(c) !== groupOf('Urlaub') && !(meta.trips || []).some(x => x.pot === c) ? null : t ? tripRow() : el('button.item', {onclick: () => tripForm(c)}, disc('plane'), mid('Включить режим «Отпуск»', 'траты поездки сами возьмутся отсюда'), svg('chevron-right')); };
+  function openPotRow(r) { // подтверждённый платёж можно вернуть, остальное изменить или удалить
+    const g = /^plan-/.test(r.id) && paidGroups().find(x => x.rows.some(y => y.id === r.id));
+    r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : g ? paidSheet(g) : editSheet(r);
+  }
   function potSheet(c) {
     const p = potState().by[c], regular = data.plan.some(x => x.every && (split(x) ? x.parts.some(y => y.category === c) : x.category === c));
-    const open = r => { // подтверждённый платёж можно вернуть, остальное изменить или удалить
-      const g = /^plan-/.test(r.id) && paidGroups().find(x => x.rows.some(y => y.id === r.id));
-      r.wait ? toast('Ещё отправляется, попробуйте через пару секунд') : g ? paidSheet(g) : editSheet(r);
-    };
-    const line = (r, a, b, v) => el('button.item', {style: 'min-height:50px', onclick: () => open(r)}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)), svg('pencil'));
+    const line = (r, a, b, v) => el('button.item', {style: 'min-height:50px', onclick: () => openPotRow(r)}, mid(a, b), el('span.sum' + (v > 0 ? '.plus' : ''), {}, signed(v)), svg('pencil'));
     sheet('Копилка: ' + c, [el('div.big', p.left < -.005 ? {style: 'color:var(--bad)'} : {}, eur(p.left)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, potText(p) + (debtText(c, p.left) ? '. ' + debtText(c, p.left) : '')),
       el('div.card', {}, p.rows.slice(0, 40).map(r => line(r, isDeposit(r) ? 'Отложено' : r.comment || r.merchant || (r.category !== c ? r.category : 'Потрачено'), shortDay(r.date) + (r.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + r.date.slice(0, 4) : '') + (several() && r.who ? ', ' + r.who : ''), isDeposit(r) ? r.amount : -r.amount)),
         el('button.item', {onclick: () => potForm(c)}, mid('Было раньше', 'до 1 ' + GEN[p.from.slice(5) - 1] + ' ' + p.from.slice(0, 4)), el('span.sum', {}, round(p.start)), svg('pencil'))),
@@ -1111,20 +1111,54 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     }}, 'Отложить')]);
     amount.focus();
   }
+  // Период накоплений считается целыми месяцами: доход вносится за месяц
+  let savePeriod = null;
+  const saveRange = () => { const y = month.slice(0, 4); return savePeriod || {text: y, a: y + '-01', z: y + '-12', year: true}; };
+  const inRange = (r, p) => r.date.slice(0, 7) >= p.a && r.date.slice(0, 7) <= p.z;
+  function savePick() {
+    const now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()).slice(0, 7), cur = saveRange(), years = [];
+    for (let y = +now.slice(0, 4); y >= +first.slice(0, 4); y--) years.push(String(y));
+    let k = cur.year ? cur.a.slice(0, 4) : cur.key;
+    const from = field({type: 'month', value: cur.a < first ? first : cur.a}), to = field({type: 'month', value: cur.z > now ? now : cur.z}), own = el('div.two', {hidden: k !== 'c'}, el('div', {}, el('label', {}, 'С месяца'), from), el('div', {}, el('label', {}, 'По месяц'), to));
+    sheet('Период', [options([...years.map(y => [y, y + ' год']), ...[3, 6, 12].map(n => ['m' + n, plural(n, 'месяц', 'месяца', 'месяцев')]), ['all', 'Всё время'], ['c', 'Свои месяцы']], k, v => { k = v; own.hidden = v !== 'c'; }), own], [el('button.btn.main', {onclick: () => {
+      const short = m => MONTHS[m.slice(5) - 1].slice(0, 3).toLowerCase() + ' ' + m.slice(0, 4);
+      if (/^\d{4}$/.test(k)) { savePeriod = null; month = k === now.slice(0, 4) ? now : k + '-01'; }
+      else if (k === 'all') savePeriod = {key: k, text: 'Всё время', a: first, z: now};
+      else if (k === 'c') {
+        if (!/^\d{4}-\d\d$/.test(from.value) || !/^\d{4}-\d\d$/.test(to.value)) return toast('Выберите оба месяца');
+        const [a, z] = [from.value, to.value].sort(); savePeriod = {key: k, text: a === z ? short(a) : short(a) + ' – ' + short(z), a, z};
+      } else savePeriod = {key: k, text: plural(+k.slice(1), 'месяц', 'месяца', 'месяцев'), a: shift(now, 1 - k.slice(1)), z: now};
+      close(); render(true);
+    }}, 'Показать')]);
+  }
+  // Взносы в копилки за период: отдельно от сэкономленного, потому что они уже вошли в расходы
+  function putCard(p) {
+    const by = potState().by, list = Object.keys(by).map(c => { const rows = by[c].rows.filter(r => inRange(r, p)); return {c, rows, put: gross(rows.filter(isDeposit)), used: gross(rows.filter(r => !isDeposit(r)))}; }).filter(x => x.rows.length).sort((a, b) => b.put - a.put);
+    if (!Object.keys(by).length) return null;
+    const put = list.reduce((s, x) => s + x.put, 0), used = list.reduce((s, x) => s + x.used, 0);
+    return [el('h2', {}, 'Внесено в копилки', el('span', {}, round(put))), el('div.mute', {style: 'margin:0 4px 8px'}, list.length ? 'Это отдельно: взносы уже вошли в расходы.' + (used ? ' Потрачено из копилок ' + round(used) + '.' : '') : 'За этот период взносов не было.'),
+      list.length > 0 && el('div.card', {}, list.map(x => el('button.item', {onclick: () => putSheet(x, p)}, icon(x.c), mid(x.c, [plural(x.rows.filter(isDeposit).length, 'взнос', 'взноса', 'взносов'), x.used && 'потрачено ' + round(x.used)].filter(Boolean).join(', ')), el('span.sum' + (x.put ? '.plus' : ''), {}, x.put ? signed(x.put) : round(0)), svg('chevron-right'))))];
+  }
+  function putSheet(x, p) {
+    sheet(x.c + ', ' + (p.year ? p.text + ' год' : p.text.toLowerCase()), [el('div.big', {}, eur(x.put)), el('p.mute', {style: 'text-align:center;margin:0 0 12px'}, 'внесено за период' + (x.used ? ', потрачено ' + round(x.used) : '')),
+      el('div.card', {}, x.rows.slice(0, 60).map(r => el('button.item', {style: 'min-height:50px', onclick: () => openPotRow(r)}, mid(isDeposit(r) ? 'Отложено' : r.comment || r.merchant || (r.category !== x.c ? r.category : 'Потрачено'), shortDay(r.date) + ' ' + r.date.slice(0, 4)), el('span.sum' + (isDeposit(r) ? '.plus' : ''), {}, signed(isDeposit(r) ? r.amount : -r.amount)), svg('pencil'))))], [el('button.btn', {onclick: () => potSheet(x.c)}, 'Открыть копилку')]);
+  }
   function saveView() {
-    const y = month.slice(0, 4), now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()).slice(0, 7), spend = {}, got = {};
+    const p = saveRange(), y = month.slice(0, 4), now = today().slice(0, 7), first = data.all.reduce((m, r) => r[0] < m ? r[0] : m, today()).slice(0, 7), spend = {}, got = {}, ms = [];
     data.all.length && allRows().forEach(r => { const m = r.date.slice(0, 7); spend[m] = (spend[m] || 0) + cost(r); });
-    const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(m => m >= first && m <= now);
+    for (let m = p.a > first ? p.a : first; m <= p.z && m <= now; m = shift(m, 1)) ms.push(m);
     ms.forEach(m => got[m] = total(incomes(m)));
-    const later = y > now.slice(0, 4) ? total(incomes(y + '-01')) : 0, known = ms.filter(m => got[m]), full = known.filter(m => m < now), live = known.includes(now) ? got[now] - (spend[now] || 0) : null;
-    const inc = full.reduce((s, m) => s + got[m], 0), exp = full.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp;
-    return [potsCard(), el('h2', {style: 'margin-top:26px'}, 'Остаток от дохода'), full.length ? [el('div.mute', {style: 'margin-top:4px'}, (saved < 0 ? 'Потрачено больше дохода за ' : 'Осталось от дохода за ') + plural(full.length, 'завершённый месяц', 'завершённых месяца', 'завершённых месяцев') + ' ' + y), el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)),
-        el('div.mute', {}, 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : '')), full.length > 1 && el('div.mute', {}, 'в среднем ' + signed(saved / full.length) + ' в месяц')]
+    const later = p.year && y > now.slice(0, 4) ? total(incomes(y + '-01')) : 0, known = ms.filter(m => got[m]), full = known.filter(m => m < now), live = known.includes(now) ? got[now] - (spend[now] || 0) : null;
+    const inc = full.reduce((s, m) => s + got[m], 0), exp = full.reduce((s, m) => s + (spend[m] || 0), 0), saved = inc - exp, shown = ms.length > 12 ? known : ms, span = new Set(shown.map(m => m.slice(0, 4))).size > 1;
+    return [potsCard(), el('h2', {style: 'margin-top:26px'}, 'Сэкономлено от дохода', el('button', {onclick: savePick, ariaLabel: 'Период: ' + p.text}, p.text, svg('chevron-down'))),
+      full.length ? [el('p.total', {className: 'total' + (saved < 0 ? ' minus' : '')}, eur(saved)), el('div.mute', {}, (saved < 0 ? 'потрачено больше дохода за ' : 'осталось от дохода за ') + plural(full.length, 'завершённый месяц', 'завершённых месяца', 'завершённых месяцев') + (full.length > 1 ? ', в среднем ' + signed(saved / full.length) + ' в месяц' : '')),
+        el('div.mute', {}, 'доход ' + round(inc) + ', расходы ' + round(exp) + (saved > 0 ? ', это ' + Math.round(saved / inc * 100) + ' % дохода' : ''))]
       : [el('p.total.word', {style: 'margin-top:8px'}, 'Итогов пока нет'), el('div.mute', {}, live != null ? 'Первый появится ' + shortDay(shift(now, 1) + '-01') + ', когда закончится ' + inMonth(now) : later ? 'Год ещё не начался. Доход ' + round(later) + ' в месяц перенесётся сам' : 'Внесите доход за месяц, расходы вычтутся сами')],
       el('div.acts', {}, el(known.length ? 'button.btn' : 'button.btn.main', {onclick: () => incomeForm(y === now.slice(0, 4) ? now : ms[ms.length - 1] || y + '-01')}, svg('plus'), 'Внести доход')),
-      ms.length > 0 && [el('h2', {}, 'По месяцам'), el('div.card', {}, [...ms].reverse().map(m => {
+      putCard(p),
+      shown.length > 0 && [el('h2', {}, 'По месяцам'), el('div.card', {}, [...shown].reverse().map(m => {
         const wait = comingUp(m), s = spend[m] || 0, v = (got[m] || 0) - s - wait;
-        const text = mid(MONTHS[m.slice(5) - 1] + (m === now ? ', ещё идёт' : ''), el('span', {className: got[m] ? '' : 'now'}, got[m] ? 'доход ' + round(got[m]) + ', расходы ' + round(s) + (wait ? ', платежи ' + round(wait) : '') : 'доход не внесён, расходы ' + round(s)));
+        const text = mid(MONTHS[m.slice(5) - 1] + (span ? ' ' + m.slice(0, 4) : '') + (m === now ? ', ещё идёт' : ''), el('span', {className: got[m] ? '' : 'now'}, got[m] ? 'доход ' + round(got[m]) + ', расходы ' + round(s) + (wait ? ', платежи ' + round(wait) : '') : 'доход не внесён, расходы ' + round(s)));
         if (got[m]) { const f = el('i'), b = el('div.bar', {}, f); f.style.width = Math.min(100, s / got[m] * 100) + '%'; b.style.setProperty('--c', v < 0 ? 'var(--bad)' : 'var(--mute)'); text.append(b); }
         return el('button.item', {onclick: () => incomeSheet(m)}, text, el('span.sum', {className: 'sum' + (got[m] ? v < 0 ? ' minus' : m === now ? '' : ' plus' : '')}, ...[!got[m] ? 'внести' : m === now && v >= 0 ? [round(v), el('small', {}, 'осталось')] : signed(v)].flat()), svg('chevron-right'));
       }))],
@@ -1318,7 +1352,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     const same = shown === tab;
     shown = tab;
     document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (stack[0] || {tab}).tab));
-    const plain = tab === 'cats' || tab === 'catlist' || (tab === 'plan' && planAll) || (tab === 'list' && !!period), here = nameOf({tab, filter, fGroup, planAll});
+    const plain = tab === 'cats' || tab === 'catlist' || (tab === 'plan' && planAll) || (tab === 'list' && !!period) || (tab === 'home' && homeTab === 'save' && !!savePeriod), here = tab === 'home' && homeTab === 'save' && savePeriod ? savePeriod.text : nameOf({tab, filter, fGroup, planAll});
     document.querySelector('header').hidden = !data || tab === 'add';
     $('back').hidden = !stack.length; if (stack.length) $('back').ariaLabel = 'Назад: ' + nameOf(stack[stack.length - 1]);
     $('step').hidden = plain; $('title').hidden = !plain; $('title').textContent = here;
@@ -1342,7 +1376,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
   // ---------- Переходы вглубь: «‹ Обзор» возвращает на то же место; жест iPhone «назад» работает через history ----------
   let stack = [], skipPop = 0;
   const nameOf = x => ({home: 'Обзор', list: x.filter || x.fGroup || 'Траты', plan: x.planAll ? 'Регулярные' : 'Платежи', cats: 'Настройки', catlist: 'Категории', budget: 'Бюджет', add: 'Добавить'})[x.tab];
-  const snap = () => ({tab, filter, fWho, fGroup, period, fMonth, listDay, month, query, homeTab, planAll, day, byPrice, scroll: $('view').scrollTop});
+  const snap = () => ({tab, filter, fWho, fGroup, period, fMonth, listDay, month, query, homeTab, planAll, day, byPrice, savePeriod, scroll: $('view').scrollTop});
   const slide = x => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches && $('view').animate) $('view').animate([{transform: 'translateX(' + x + 'px)', opacity: .3}, {transform: 'none', opacity: 1}], {duration: 170, easing: 'ease-out'}); };
   function push(next) {
     stack.push(snap());
@@ -1350,7 +1384,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     next(); slide(28);
   }
   function restore(x) {
-    ({tab, filter, fWho, fGroup, period, fMonth, listDay, month, query, homeTab, planAll, day, byPrice} = x);
+    ({tab, filter, fWho, fGroup, period, fMonth, listDay, month, query, homeTab, planAll, day, byPrice, savePeriod} = x);
     stripAt = {}; render(true); $('view').scrollTop = x.scroll; slide(-28);
   }
   function rewind(n) { stack.length -= n; skipPop++; try { history.go(-n); } catch (e) { skipPop--; } }
@@ -1365,7 +1399,7 @@ cover.set(r.id, r.amount); p.left -= r.amount; p.used += r.amount; // не хв�
     const from = tab === 'list' ? filter : '', was = tab;
     if (first) rewind(stack.length);
     if (first && first.tab === t) return restore(first);
-    query = ''; day = ''; planAll = false; if (homeTab === 'save') homeTab = store.get('home', 'cats');
+    query = ''; day = ''; planAll = false; savePeriod = null; if (homeTab === 'save') homeTab = store.get('home', 'cats');
     if (t === 'plan' || month > today().slice(0, 7)) month = today().slice(0, 7);
     go(t); if (t === 'add') { if (was !== 'add') entry.preset(from); entry.focus(); }
   }
